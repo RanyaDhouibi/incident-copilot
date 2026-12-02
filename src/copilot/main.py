@@ -1,0 +1,29 @@
+import logging
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI
+
+from copilot.api.v1 import health
+from copilot.core.config import get_settings
+from copilot.core.logging import setup_logging
+from copilot.db.session import dispose_engine
+
+logger = logging.getLogger(__name__)
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    settings = get_settings()
+    setup_logging(settings.log_level)
+    logger.info("Starting %s (env=%s)", settings.app_name, settings.environment)
+    yield
+    dispose_engine()
+    logger.info("Shutdown complete")
+
+
+def create_app() -> FastAPI:
+    settings = get_settings()
+    app = FastAPI(title=settings.app_name, version="0.1.0", lifespan=lifespan)
+    app.include_router(health.router, prefix="/api/v1")
+    return app
