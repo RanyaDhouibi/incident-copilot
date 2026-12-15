@@ -1,0 +1,23 @@
+# Registry of the fictional services of Lumen Commerce.
+services:
+  - name: payments-api
+    team: payments
+    tier: 1
+  - name: payments-worker
+    team: payments
+    tier: 1
+  - name: auth-service
+    team: identity
+    tier: 1
+  - name: orders-api
+    team: commerce
+    tier: 1
+  - name: search-service
+    team: discovery
+    tier: 2
+  - name: notification-service
+    team: engagement
+    tier: 2
+  - name: recommendation-service
+    team: discovery
+    tier: 3

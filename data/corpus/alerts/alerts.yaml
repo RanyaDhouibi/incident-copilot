@@ -1,0 +1,171 @@
+# Alert definitions of the fictional company Lumen Commerce.
+alerts:
+  - name: PaymentsApiHighErrorRate
+    service: payments-api
+    severity: SEV1
+    expr: 'sum(rate(http_requests_total{service="payments-api",code=~"5.."}[5m])) / sum(rate(http_requests_total{service="payments-api"}[5m])) > 0.05'
+    for: 5m
+    summary: payments-api 5xx rate above 5%
+    description: More than 5% of payments-api requests return a 5xx status for 5 minutes. Check recent deploys and database pool usage first.
+    runbook: runbooks/payments-api.md
+    error_codes: [PAY-5021, PAY-5034]
+
+  - name: PaymentsApiDbPoolSaturation
+    service: payments-api
+    severity: SEV2
+    expr: 'max(db_pool_in_use{service="payments-api"}) / max(db_pool_max{service="payments-api"}) > 0.9'
+    for: 3m
+    summary: payments-api database pool above 90%
+    description: A payments-api pod uses more than 90% of its database connection pool. Error code PAY-5021 is likely to follow.
+    runbook: runbooks/payments-api.md
+    error_codes: [PAY-5021]
+
+  - name: PaymentsApiCardlinkLatency
+    service: payments-api
+    severity: SEV2
+    expr: 'histogram_quantile(0.99, sum(rate(cardlink_request_seconds_bucket[5m])) by (le)) > 3'
+    for: 5m
+    summary: Cardlink p99 latency above 3 seconds
+    description: Calls from payments-api to the card processor Cardlink are slow. Timeouts are reported with error code PAY-5034.
+    runbook: runbooks/payments-api.md
+    error_codes: [PAY-5034]
+
+  - name: PaymentsWorkerQueueBacklog
+    service: payments-worker
+    severity: SEV2
+    expr: 'rabbitmq_queue_messages{queue="payments.settle"} > 5000'
+    for: 10m
+    summary: payments.settle backlog above 5,000 messages
+    description: The settlement queue is growing. A poison message that crashes the handler (PWK-3110) is a common cause.
+    runbook: runbooks/payments-worker.md
+    error_codes: [PWK-3110]
+
+  - name: PaymentsSettlementLate
+    service: payments-worker
+    severity: SEV2
+    expr: 'time() - settle_nightly_last_success_timestamp > 108000'
+    for: 0m
+    summary: Nightly settlement did not complete
+    description: The job settle-nightly has not completed successfully in the last 30 hours.
+    runbook: runbooks/payments-worker.md
+    error_codes: [PWK-3301]
+
+  - name: AuthServiceUnknownKidSpike
+    service: auth-service
+    severity: SEV1
+    expr: 'sum(rate(auth_errors_total{code="AUTH-4012"}[2m])) > 5'
+    for: 2m
+    summary: Spike of unknown key id errors
+    description: Tokens signed with an unknown key are rejected. This usually follows a signing key rotation.
+    runbook: runbooks/auth-service.md
+    error_codes: [AUTH-4012]
+
+  - name: AuthSessionStoreDown
+    service: auth-service
+    severity: SEV1
+    expr: 'redis_up{cluster="auth-sessions"} == 0'
+    for: 1m
+    summary: Session store unavailable
+    description: The Redis cluster auth-sessions does not answer. Logins fail with error code AUTH-5003.
+    runbook: runbooks/auth-service.md
+    error_codes: [AUTH-5003]
+
+  - name: AuthLoginFailureRateHigh
+    service: auth-service
+    severity: SEV3
+    expr: 'sum(rate(auth_login_failures_total[10m])) / sum(rate(auth_login_attempts_total[10m])) > 0.3'
+    for: 10m
+    summary: More than 30% of logins fail
+    description: A high failure rate can mean credential stuffing or a bad deploy. Check lockouts (AUTH-4290).
+    runbook: runbooks/auth-service.md
+    error_codes: [AUTH-4290]
+
+  - name: OrdersApiInventoryLockTimeouts
+    service: orders-api
+    severity: SEV2
+    expr: 'sum(rate(orders_errors_total{code="ORD-5102"}[5m])) > 1'
+    for: 5m
+    summary: Inventory lock timeouts
+    description: Order creation waits too long for inventory locks. Check long transactions and the job inv-sync.
+    runbook: runbooks/orders-api.md
+    error_codes: [ORD-5102]
+
+  - name: OrdersApiDbPoolSaturation
+    service: orders-api
+    severity: SEV2
+    expr: 'max(db_pool_in_use{service="orders-api"}) / max(db_pool_max{service="orders-api"}) > 0.9'
+    for: 3m
+    summary: orders-api database pool above 90%
+    description: An orders-api pod uses more than 90% of its database connection pool.
+    runbook: runbooks/orders-api.md
+    error_codes: [ORD-5101]
+
+  - name: OrdersEventsConsumerLag
+    service: orders-api
+    severity: SEV3
+    expr: 'sum(kafka_consumergroup_lag{topic="orders.events"}) > 10000'
+    for: 10m
+    summary: Consumer lag on orders.events above 10,000
+    description: The consumers of orders.events fall behind. The topic has 12 partitions.
+    runbook: runbooks/orders-api.md
+    error_codes: [ORD-6001]
+
+  - name: SearchIndexingLag
+    service: search-service
+    severity: SEV3
+    expr: 'search_indexing_lag_seconds > 600'
+    for: 5m
+    summary: Search indexing lag above 10 minutes
+    description: New and updated products take too long to appear in search results.
+    runbook: runbooks/search-service.md
+    error_codes: [SRCH-2002]
+
+  - name: SearchLatencyP95High
+    service: search-service
+    severity: SEV3
+    expr: 'histogram_quantile(0.95, sum(rate(search_request_seconds_bucket[5m])) by (le)) > 0.8'
+    for: 10m
+    summary: Search p95 latency above 800 ms
+    description: Catalog search is slow. Check the heap usage of the search cluster.
+    runbook: runbooks/search-service.md
+    error_codes: []
+
+  - name: NotificationBacklog
+    service: notification-service
+    severity: SEV3
+    expr: 'rabbitmq_queue_messages{queue="notify.outbound"} > 50000'
+    for: 15m
+    summary: notify.outbound backlog above 50,000 messages
+    description: Notifications are delayed. Scale the workers or check the provider status.
+    runbook: runbooks/notification-service.md
+    error_codes: []
+
+  - name: NotificationEmailRateLimited
+    service: notification-service
+    severity: SEV3
+    expr: 'sum(rate(notify_provider_errors_total{code="NTF-4031"}[5m])) > 1'
+    for: 5m
+    summary: Email provider rate limiting
+    description: The email provider answers HTTP 429. Emails are delayed.
+    runbook: runbooks/notification-service.md
+    error_codes: [NTF-4031]
+
+  - name: RecommendationLatencyHigh
+    service: recommendation-service
+    severity: SEV3
+    expr: 'histogram_quantile(0.95, sum(rate(reco_request_seconds_bucket[5m])) by (le)) > 1.5'
+    for: 10m
+    summary: Recommendation p95 latency above 1.5 seconds
+    description: Product recommendations are slow to load.
+    runbook: null
+    error_codes: []
+
+  - name: RecommendationModelStale
+    service: recommendation-service
+    severity: SEV3
+    expr: 'time() - reco_model_last_trained_timestamp > 604800'
+    for: 0m
+    summary: Recommendation model older than 7 days
+    description: The ranking model has not been retrained for a week.
+    runbook: null
+    error_codes: []
