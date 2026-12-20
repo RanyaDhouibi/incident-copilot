@@ -12,6 +12,10 @@ class Settings(BaseSettings):
     log_level: str = "INFO"
     # Valeur par défaut = identifiants de dev local uniquement.
     database_url: str = "postgresql+psycopg://copilot:copilot@localhost:5432/copilot"
+    # "fastembed" runs a local model. "fake" needs nothing (tests, quick demos).
+    embedding_provider: Literal["fastembed", "fake"] = "fastembed"
+    embedding_model: str = "BAAI/bge-small-en-v1.5"
+    embedding_cache_dir: str = "~/.cache/fastembed"
 
 
 @lru_cache

@@ -1,5 +1,6 @@
 import hashlib
 import math
+import os
 import re
 from typing import Protocol
 
@@ -56,3 +57,40 @@ class FakeEmbeddingProvider:
             vector[0] = 1.0
             return vector
         return [value / norm for value in vector]
+
+
+class FastEmbedProvider:
+    """Local embeddings with fastembed (ONNX runtime, no PyTorch).
+
+    The model is downloaded the first time it is used, then kept in cache_dir.
+    Documents and queries go through separate methods because some models treat
+    a question and a passage differently.
+    """
+
+    def __init__(self, model_name: str, cache_dir: str | None = None) -> None:
+        # Imported here because loading fastembed takes a second or two.
+        from fastembed import TextEmbedding
+
+        self._name = model_name
+        self._model = TextEmbedding(
+            model_name=model_name,
+            cache_dir=os.path.expanduser(cache_dir) if cache_dir else None,
+        )
+        self._dimension = len(self.embed_query("dimension probe"))
+
+    @property
+    def name(self) -> str:
+        return self._name
+
+    @property
+    def dimension(self) -> int:
+        return self._dimension
+
+    def embed_documents(self, texts: list[str]) -> list[list[float]]:
+        if not texts:
+            return []
+        return [[float(value) for value in vector] for vector in self._model.passage_embed(texts)]
+
+    def embed_query(self, text: str) -> list[float]:
+        vectors = list(self._model.query_embed(text))
+        return [float(value) for value in vectors[0]]
