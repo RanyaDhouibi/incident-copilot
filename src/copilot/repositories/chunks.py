@@ -4,7 +4,7 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from copilot.db.models import Chunk
+from copilot.db.models import Chunk, DocumentVersion
 
 
 @dataclass(frozen=True)
@@ -38,4 +38,15 @@ class ChunkRepository:
 
     def list_by_version(self, version_id: int) -> list[Chunk]:
         statement = select(Chunk).where(Chunk.version_id == version_id).order_by(Chunk.position)
+        return list(self.session.scalars(statement))
+
+    def list_unembedded(self, limit: int) -> list[Chunk]:
+        """Chunks of current versions that still have no embedding."""
+        statement = (
+            select(Chunk)
+            .join(DocumentVersion, Chunk.version_id == DocumentVersion.id)
+            .where(DocumentVersion.is_current.is_(True), Chunk.embedding.is_(None))
+            .order_by(Chunk.id)
+            .limit(limit)
+        )
         return list(self.session.scalars(statement))
