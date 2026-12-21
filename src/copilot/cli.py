@@ -1,4 +1,5 @@
 import argparse
+import json
 import logging
 from collections.abc import Sequence
 from pathlib import Path
@@ -9,6 +10,10 @@ from sqlalchemy.orm import Session
 from copilot.core.config import get_settings
 from copilot.core.logging import setup_logging
 from copilot.db.session import dispose_engine, get_engine
+from copilot.evaluation.dataset import load_questions
+from copilot.evaluation.experiment import compare_variants
+from copilot.evaluation.report import format_comparison, format_report, report_to_dict
+from copilot.evaluation.runner import run_evaluation
 from copilot.providers.embeddings import EmbeddingProvider
 from copilot.providers.factory import get_embedding_provider
 from copilot.services.indexing import IndexingService
@@ -24,6 +29,7 @@ from copilot.services.search import SearchService
 
 logger = logging.getLogger(__name__)
 DEFAULT_CORPUS = Path("data/corpus")
+DEFAULT_QUESTIONS = Path("data/eval/questions.yaml")
 PREVIEW_LENGTH = 150
 
 
@@ -38,10 +44,11 @@ def ingest(session: Session, corpus_dir: Path) -> IngestionReport:
     return report
 
 
-def index_chunks(session: Session, provider: EmbeddingProvider) -> int:
-    """Embed the chunks that have no embedding yet, in one transaction."""
+def index_chunks(session: Session, provider: EmbeddingProvider, rebuild: bool = False) -> int:
+    """Embed the chunks without embedding (all of them if rebuild), in one transaction."""
     try:
-        count = IndexingService(session, provider).index_missing()
+        service = IndexingService(session, provider)
+        count = service.rebuild() if rebuild else service.index_missing()
     except Exception:
         session.rollback()
         raise
@@ -68,6 +75,29 @@ def print_hits(session: Session, provider: EmbeddingProvider, args: argparse.Nam
         print(f"       {preview}\n")
 
 
+def evaluate(session: Session, provider: EmbeddingProvider, args: argparse.Namespace) -> None:
+    """Ask every evaluation question to the search and print the scores."""
+    service = SearchService(session, provider)
+    questions = load_questions(args.questions)
+    report = run_evaluation(lambda text, limit: service.search(text, limit), questions, args.k)
+    if not any(result.ranked for result in report.results):
+        print("No result at all. Did you run `ingest` and `index`?")
+        return
+    print(format_report(report))
+    if args.output is not None:
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        content = json.dumps(report_to_dict(report), indent=2, ensure_ascii=False)
+        args.output.write_text(content + "\n", encoding="utf-8")
+        print(f"\nDetails saved in {args.output}")
+
+
+def run_experiment(session: Session, provider: EmbeddingProvider, args: argparse.Namespace) -> None:
+    """Compare the ways of building the embedded text. Nothing is saved in the database."""
+    questions = load_questions(args.questions)
+    reports = compare_variants(session, provider, questions, args.k)
+    print(format_comparison(reports))
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="copilot")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -75,12 +105,28 @@ def build_parser() -> argparse.ArgumentParser:
     ingest_parser = commands.add_parser("ingest", help="Store the corpus in the database")
     ingest_parser.add_argument("--corpus", type=Path, default=DEFAULT_CORPUS)
 
-    commands.add_parser("index", help="Compute the embeddings of the chunks that have none")
+    index_parser = commands.add_parser(
+        "index", help="Compute the embeddings of the chunks that have none"
+    )
+    index_parser.add_argument(
+        "--rebuild", action="store_true", help="Compute all the embeddings again"
+    )
 
     search_parser = commands.add_parser("search", help="Find the chunks closest to a question")
     search_parser.add_argument("query")
     search_parser.add_argument("--limit", type=int, default=5)
     search_parser.add_argument("--service")
+
+    eval_parser = commands.add_parser("eval", help="Score the search on the evaluation questions")
+    eval_parser.add_argument("--questions", type=Path, default=DEFAULT_QUESTIONS)
+    eval_parser.add_argument("--k", type=int, default=5)
+    eval_parser.add_argument("--output", type=Path)
+
+    experiment_parser = commands.add_parser(
+        "experiment", help="Compare ways to build the text that is embedded"
+    )
+    experiment_parser.add_argument("--questions", type=Path, default=DEFAULT_QUESTIONS)
+    experiment_parser.add_argument("--k", type=int, default=5)
     return parser
 
 
@@ -92,10 +138,14 @@ def main(argv: Sequence[str] | None = None) -> int:
             if args.command == "ingest":
                 print_report(ingest(session, args.corpus))
             elif args.command == "index":
-                count = index_chunks(session, get_embedding_provider())
+                count = index_chunks(session, get_embedding_provider(), args.rebuild)
                 print(f"{count} chunks embedded")
-            else:
+            elif args.command == "search":
                 print_hits(session, get_embedding_provider(), args)
+            elif args.command == "eval":
+                evaluate(session, get_embedding_provider(), args)
+            else:
+                run_experiment(session, get_embedding_provider(), args)
     except (ValueError, OSError) as exc:
         logger.error("Command failed, no change was saved: %s", exc)
         return 1
