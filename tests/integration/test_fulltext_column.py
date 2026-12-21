@@ -1,7 +1,7 @@
 from pathlib import Path
 
 import pytest
-from sqlalchemy import func, select
+from sqlalchemy import func, literal_column, select
 from sqlalchemy.orm import Session
 
 from copilot.db.models import Chunk
@@ -14,7 +14,7 @@ CORPUS = Path(__file__).resolve().parents[2] / "data" / "corpus"
 
 def paths_matching(session: Session, quoted_term: str) -> list[str]:
     statement = select(Chunk.heading_path).where(
-        Chunk.tsv.op("@@")(func.to_tsquery("english", quoted_term))
+        Chunk.tsv.op("@@")(func.to_tsquery(literal_column("'english'"), quoted_term))
     )
     return list(session.scalars(statement))
 

@@ -25,7 +25,7 @@ from copilot.services.ingestion import (
     IngestionReport,
     IngestionService,
 )
-from copilot.services.search import SearchService
+from copilot.services.search import SEARCH_MODES, SearchService
 
 logger = logging.getLogger(__name__)
 DEFAULT_CORPUS = Path("data/corpus")
@@ -65,7 +65,8 @@ def print_report(report: IngestionReport) -> None:
 
 
 def print_hits(session: Session, provider: EmbeddingProvider, args: argparse.Namespace) -> None:
-    hits = SearchService(session, provider).search(args.query, args.limit, args.service)
+    service = SearchService(session, provider)
+    hits = service.search(args.query, args.limit, args.service, mode=args.mode)
     if not hits:
         print("No result. Did you run `index` after `ingest`?")
     for hit in hits:
@@ -79,7 +80,9 @@ def evaluate(session: Session, provider: EmbeddingProvider, args: argparse.Names
     """Ask every evaluation question to the search and print the scores."""
     service = SearchService(session, provider)
     questions = load_questions(args.questions)
-    report = run_evaluation(lambda text, limit: service.search(text, limit), questions, args.k)
+    report = run_evaluation(
+        lambda text, limit: service.search(text, limit, mode=args.mode), questions, args.k
+    )
     if not any(result.ranked for result in report.results):
         print("No result at all. Did you run `ingest` and `index`?")
         return
@@ -116,10 +119,12 @@ def build_parser() -> argparse.ArgumentParser:
     search_parser.add_argument("query")
     search_parser.add_argument("--limit", type=int, default=5)
     search_parser.add_argument("--service")
+    search_parser.add_argument("--mode", choices=SEARCH_MODES, default="vector")
 
     eval_parser = commands.add_parser("eval", help="Score the search on the evaluation questions")
     eval_parser.add_argument("--questions", type=Path, default=DEFAULT_QUESTIONS)
     eval_parser.add_argument("--k", type=int, default=5)
+    eval_parser.add_argument("--mode", choices=SEARCH_MODES, default="vector")
     eval_parser.add_argument("--output", type=Path)
 
     experiment_parser = commands.add_parser(

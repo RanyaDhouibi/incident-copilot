@@ -1,7 +1,7 @@
 from dataclasses import dataclass, field
 from typing import Any
 
-from sqlalchemy import select, text, update
+from sqlalchemy import func, literal_column, select, text, update
 from sqlalchemy.orm import Session
 
 from copilot.db.models import Chunk, Document, DocumentVersion
@@ -59,6 +59,33 @@ class ChunkRepository:
             .limit(limit)
         )
         return list(self.session.scalars(statement))
+
+    def search_keywords(
+        self, tsquery: str, limit: int = 5, service: str | None = None
+    ) -> list[SimilarChunk]:
+        """The chunks that contain the words of a full text query, among current versions.
+
+        The title path is indexed with the content. The score is PostgreSQL's cover density
+        rank: it orders the results, but it cannot be compared with a cosine similarity.
+        """
+        if not tsquery:
+            return []
+        query = func.to_tsquery(literal_column("'english'"), tsquery)
+        rank = func.ts_rank_cd(Chunk.tsv, query)
+        statement = (
+            select(Chunk, Document.source_path, rank.label("rank"))
+            .join(DocumentVersion, Chunk.version_id == DocumentVersion.id)
+            .join(Document, DocumentVersion.document_id == Document.id)
+            .where(DocumentVersion.is_current.is_(True), Chunk.tsv.op("@@")(query))
+            .order_by(rank.desc(), Chunk.id)
+            .limit(limit)
+        )
+        if service is not None:
+            statement = statement.where(Chunk.meta.contains({"service": service}))
+        return [
+            SimilarChunk(chunk=chunk, source_path=source_path, score=float(score))
+            for chunk, source_path, score in self.session.execute(statement)
+        ]
 
     def clear_embeddings(self) -> int:
         """Forget every stored embedding, so that they are all computed again."""
