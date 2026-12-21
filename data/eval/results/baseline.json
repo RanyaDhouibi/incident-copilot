@@ -2,31 +2,31 @@
   "k": 5,
   "overall": {
     "questions": 38,
-    "recall": 0.7828947368421053,
-    "precision": 0.19473684210526318,
-    "mrr": 0.6048245614035088,
-    "hit_rate": 0.8421052631578947
+    "recall": 0.868421052631579,
+    "precision": 0.21052631578947367,
+    "mrr": 0.6429824561403509,
+    "hit_rate": 0.9473684210526315
   },
   "by_category": {
     "symptom": {
       "questions": 10,
-      "recall": 0.6,
-      "precision": 0.12000000000000002,
-      "mrr": 0.4333333333333333,
-      "hit_rate": 0.6
+      "recall": 0.85,
+      "precision": 0.18,
+      "mrr": 0.43166666666666664,
+      "hit_rate": 0.9
     },
     "error_code": {
       "questions": 8,
       "recall": 0.875,
       "precision": 0.17500000000000002,
-      "mrr": 0.675,
+      "mrr": 0.6875,
       "hit_rate": 0.875
     },
     "alert": {
       "questions": 6,
       "recall": 1.0,
       "precision": 0.26666666666666666,
-      "mrr": 0.9166666666666666,
+      "mrr": 1.0,
       "hit_rate": 1.0
     },
     "service_confusion": {
@@ -38,16 +38,16 @@
     },
     "stale_doc": {
       "questions": 6,
-      "recall": 0.625,
+      "recall": 0.75,
       "precision": 0.26666666666666666,
-      "mrr": 0.513888888888889,
-      "hit_rate": 0.8333333333333334
+      "mrr": 0.638888888888889,
+      "hit_rate": 1.0
     },
     "similar_incident": {
       "questions": 4,
       "recall": 0.75,
       "precision": 0.2,
-      "mrr": 0.6458333333333334,
+      "mrr": 0.675,
       "hit_rate": 1.0
     }
   },
@@ -56,16 +56,12 @@
       "id": "q01",
       "category": "symptom",
       "question": "payments-api returns 5xx after the last deploy, what should I check?",
-      "top_score": 0.8183027018128229,
-      "first_rank": 1,
+      "top_score": 0.8141235598399391,
+      "first_rank": 3,
       "recall": 1.0,
       "precision": 0.2,
-      "reciprocal_rank": 1.0,
+      "reciprocal_rank": 0.3333333333333333,
       "returned": [
-        [
-          "runbooks/payments-api.md",
-          "Runbook: payments-api > Symptom: elevated 5xx after a deploy > Diagnosis"
-        ],
         [
           "runbooks/payments-api.md",
           "Runbook: payments-api > Symptom: elevated 5xx after a deploy > Mitigation"
@@ -75,12 +71,16 @@
           "Alerts > PaymentsApiHighErrorRate"
         ],
         [
-          "postmortems/PM-2026-031-payments-pool-exhaustion.md",
-          "Postmortem PM-2026-031: payments-api database pool exhausted during a flash sale > Impact"
+          "runbooks/payments-api.md",
+          "Runbook: payments-api > Symptom: elevated 5xx after a deploy > Diagnosis"
         ],
         [
           "runbooks/payments-api.md",
           "Runbook: payments-api > Symptom: high latency without errors > Diagnosis"
+        ],
+        [
+          "runbooks/payments-api.md",
+          "Runbook: payments-api > Symptom: high latency without errors > Mitigation"
         ]
       ]
     },
@@ -88,11 +88,11 @@
       "id": "q02",
       "category": "symptom",
       "question": "Card payments started failing right after a release. How do I roll back?",
-      "top_score": 0.740631781239265,
-      "first_rank": null,
-      "recall": 0.0,
-      "precision": 0.0,
-      "reciprocal_rank": 0.0,
+      "top_score": 0.7289725163272777,
+      "first_rank": 5,
+      "recall": 1.0,
+      "precision": 0.2,
+      "reciprocal_rank": 0.2,
       "returned": [
         [
           "changelog/CHANGELOG.md",
@@ -103,16 +103,16 @@
           "Runbook: payments-api > Symptom: PAY-5034 Cardlink timeouts > Mitigation"
         ],
         [
+          "runbooks/payments-api.md",
+          "Runbook: payments-api > Symptom: PAY-5034 Cardlink timeouts > Diagnosis"
+        ],
+        [
           "postmortems/PM-2026-031-payments-pool-exhaustion.md",
           "Postmortem PM-2026-031: payments-api database pool exhausted during a flash sale > Impact"
         ],
         [
-          "postmortems/PM-2026-031-payments-pool-exhaustion.md",
-          "Postmortem PM-2026-031: payments-api database pool exhausted during a flash sale > Summary"
-        ],
-        [
-          "changelog/CHANGELOG.md",
-          "Release changelog > 2026-10-02 payments-api v2.13.2"
+          "runbooks/payments-api.md",
+          "Runbook: payments-api > Symptom: elevated 5xx after a deploy > Mitigation"
         ]
       ]
     },
@@ -120,11 +120,11 @@
       "id": "q03",
       "category": "symptom",
       "question": "Customers cannot place orders and errors started after a deploy. How do I recover?",
-      "top_score": 0.7586759411104869,
-      "first_rank": 3,
+      "top_score": 0.7534154653549248,
+      "first_rank": 5,
       "recall": 1.0,
       "precision": 0.2,
-      "reciprocal_rank": 0.3333333333333333,
+      "reciprocal_rank": 0.2,
       "returned": [
         [
           "postmortems/PM-2026-033-orders-pool-exhaustion.md",
@@ -135,16 +135,16 @@
           "Runbook: orders-api > Symptom: order creation fails with ORD-5102 (inventory lock timeout) > Mitigation"
         ],
         [
-          "runbooks/orders-api.md",
-          "Runbook: orders-api > Symptom: ORD-5101 database pool exhausted > Mitigation"
-        ],
-        [
           "postmortems/PM-2026-033-orders-pool-exhaustion.md",
           "Postmortem PM-2026-033: orders-api database pool exhausted after a deploy > Summary"
         ],
         [
           "postmortems/PM-2026-033-orders-pool-exhaustion.md",
           "Postmortem PM-2026-033: orders-api database pool exhausted after a deploy > Resolution"
+        ],
+        [
+          "runbooks/orders-api.md",
+          "Runbook: orders-api > Symptom: ORD-5101 database pool exhausted > Mitigation"
         ]
       ]
     },
@@ -152,19 +152,15 @@
       "id": "q04",
       "category": "symptom",
       "question": "The settlement queue keeps growing and nothing seems to be consumed",
-      "top_score": 0.7242385149002075,
-      "first_rank": 2,
+      "top_score": 0.7144766449928284,
+      "first_rank": 3,
       "recall": 1.0,
       "precision": 0.2,
-      "reciprocal_rank": 0.5,
+      "reciprocal_rank": 0.3333333333333333,
       "returned": [
         [
           "runbooks/payments-worker.md",
           "Runbook: payments-worker > Symptom: queue backlog is growing > Mitigation"
-        ],
-        [
-          "runbooks/payments-worker.md",
-          "Runbook: payments-worker > Symptom: queue backlog is growing > Diagnosis"
         ],
         [
           "postmortems/PM-2026-036-payments-poison-message.md",
@@ -172,11 +168,15 @@
         ],
         [
           "runbooks/payments-worker.md",
-          "Runbook: payments-worker > Symptom: nightly settlement not finished by 03:00 UTC > Diagnosis"
+          "Runbook: payments-worker > Symptom: queue backlog is growing > Diagnosis"
         ],
         [
           "alerts/alerts.yaml",
           "Alerts > PaymentsWorkerQueueBacklog"
+        ],
+        [
+          "postmortems/PM-2026-031-payments-pool-exhaustion.md",
+          "Postmortem PM-2026-031: payments-api database pool exhausted during a flash sale > Timeline (UTC)"
         ]
       ]
     },
@@ -184,7 +184,7 @@
       "id": "q05",
       "category": "symptom",
       "question": "Refunds are stuck in pending, what should I do?",
-      "top_score": 0.8141529206679146,
+      "top_score": 0.7940690394681119,
       "first_rank": 1,
       "recall": 1.0,
       "precision": 0.2,
@@ -199,16 +199,16 @@
           "Runbook: payments-worker > Symptom: refunds stuck in PENDING > Diagnosis"
         ],
         [
-          "postmortems/PM-2026-031-payments-pool-exhaustion.md",
-          "Postmortem PM-2026-031: payments-api database pool exhausted during a flash sale > Impact"
+          "postmortems/PM-2026-036-payments-poison-message.md",
+          "Postmortem PM-2026-036: payments-worker blocked by a poison message > Impact"
         ],
         [
           "runbooks/payments-worker.md",
-          "Runbook: payments-worker > Escalation"
+          "Runbook: payments-worker > Symptom: queue backlog is growing > Diagnosis"
         ],
         [
-          "postmortems/PM-2026-036-payments-poison-message.md",
-          "Postmortem PM-2026-036: payments-worker blocked by a poison message > Impact"
+          "postmortems/PM-2026-031-payments-pool-exhaustion.md",
+          "Postmortem PM-2026-031: payments-api database pool exhausted during a flash sale > Impact"
         ]
       ]
     },
@@ -216,23 +216,19 @@
       "id": "q06",
       "category": "symptom",
       "question": "Users cannot log in after a signing key rotation, how do I fix it?",
-      "top_score": 0.7658965219824473,
-      "first_rank": null,
-      "recall": 0.0,
-      "precision": 0.0,
-      "reciprocal_rank": 0.0,
+      "top_score": 0.7374421954154968,
+      "first_rank": 2,
+      "recall": 0.5,
+      "precision": 0.2,
+      "reciprocal_rank": 0.5,
       "returned": [
         [
           "postmortems/PM-2026-027-auth-key-rotation.md",
           "Postmortem PM-2026-027: login failures after a signing key rotation > Summary"
         ],
         [
-          "postmortems/PM-2026-027-auth-key-rotation.md",
-          "Postmortem PM-2026-027: login failures after a signing key rotation > Impact"
-        ],
-        [
-          "postmortems/PM-2026-027-auth-key-rotation.md",
-          "Postmortem PM-2026-027: login failures after a signing key rotation > Resolution"
+          "runbooks/auth-service.md",
+          "Runbook: auth-service > Symptom: spike of 401 errors after a key rotation > Mitigation"
         ],
         [
           "postmortems/PM-2026-027-auth-key-rotation.md",
@@ -241,6 +237,10 @@
         [
           "postmortems/PM-2026-027-auth-key-rotation.md",
           "Postmortem PM-2026-027: login failures after a signing key rotation > Root cause"
+        ],
+        [
+          "changelog/CHANGELOG.md",
+          "Release changelog > 2026-08-20 auth-service v4.2.0"
         ]
       ]
     },
@@ -248,11 +248,11 @@
       "id": "q07",
       "category": "symptom",
       "question": "New products do not show up in the catalog search",
-      "top_score": 0.6984974921645242,
-      "first_rank": null,
-      "recall": 0.0,
-      "precision": 0.0,
-      "reciprocal_rank": 0.0,
+      "top_score": 0.6891010403633118,
+      "first_rank": 4,
+      "recall": 1.0,
+      "precision": 0.2,
+      "reciprocal_rank": 0.25,
       "returned": [
         [
           "changelog/CHANGELOG.md",
@@ -263,12 +263,12 @@
           "Postmortem PM-2026-014: stale search results after node replacement > Resolution"
         ],
         [
-          "postmortems/PM-2026-014-search-stale-results.md",
-          "Postmortem PM-2026-014: stale search results after node replacement > Summary"
+          "runbooks/search-service.md",
+          "Runbook: search-service > Overview"
         ],
         [
-          "changelog/CHANGELOG.md",
-          "Release changelog > 2026-09-09 search-service v5.1.0"
+          "runbooks/search-service.md",
+          "Runbook: search-service > Symptom: stale search results (SRCH-2002 indexing lag) > Diagnosis"
         ],
         [
           "postmortems/PM-2026-014-search-stale-results.md",
@@ -280,7 +280,7 @@
       "id": "q08",
       "category": "symptom",
       "question": "Catalog search has become very slow",
-      "top_score": 0.7582645868220692,
+      "top_score": 0.7571629430554556,
       "first_rank": null,
       "recall": 0.0,
       "precision": 0.0,
@@ -299,12 +299,12 @@
           "Alerts > SearchIndexingLag"
         ],
         [
-          "postmortems/PM-2026-014-search-stale-results.md",
-          "Postmortem PM-2026-014: stale search results after node replacement > Timeline (UTC)"
-        ],
-        [
           "runbooks/search-service.md",
           "Runbook: search-service > Symptom: p95 latency above 800 ms > Mitigation"
+        ],
+        [
+          "postmortems/PM-2026-014-search-stale-results.md",
+          "Postmortem PM-2026-014: stale search results after node replacement > Timeline (UTC)"
         ]
       ]
     },
@@ -312,7 +312,7 @@
       "id": "q09",
       "category": "symptom",
       "question": "Text messages are not being sent anymore",
-      "top_score": 0.6883270330234162,
+      "top_score": 0.6614853143692017,
       "first_rank": 2,
       "recall": 1.0,
       "precision": 0.2,
@@ -331,12 +331,12 @@
           "Postmortem PM-2026-036: payments-worker blocked by a poison message > Timeline (UTC)"
         ],
         [
-          "postmortems/PM-2026-036-payments-poison-message.md",
-          "Postmortem PM-2026-036: payments-worker blocked by a poison message > Summary"
+          "postmortems/PM-2026-022-notification-email-delay.md",
+          "Postmortem PM-2026-022: delayed emails after the provider switch > Summary"
         ],
         [
           "postmortems/PM-2026-036-payments-poison-message.md",
-          "Postmortem PM-2026-036: payments-worker blocked by a poison message > Root cause"
+          "Postmortem PM-2026-036: payments-worker blocked by a poison message > Summary"
         ]
       ]
     },
@@ -344,7 +344,7 @@
       "id": "q10",
       "category": "symptom",
       "question": "Payment pages are slow but there are no errors in the logs",
-      "top_score": 0.7387782646682,
+      "top_score": 0.7514503150313918,
       "first_rank": 1,
       "recall": 1.0,
       "precision": 0.2,
@@ -355,20 +355,20 @@
           "Runbook: payments-api > Symptom: high latency without errors > Diagnosis"
         ],
         [
+          "runbooks/payments-api.md",
+          "Runbook: payments-api > Symptom: PAY-5034 Cardlink timeouts > Diagnosis"
+        ],
+        [
           "alerts/alerts.yaml",
           "Alerts > PaymentsApiCardlinkLatency"
         ],
         [
           "runbooks/payments-api.md",
+          "Runbook: payments-api > Symptom: high latency without errors > Mitigation"
+        ],
+        [
+          "runbooks/payments-api.md",
           "Runbook: payments-api > Symptom: elevated 5xx after a deploy > Diagnosis"
-        ],
-        [
-          "runbooks/payments-api.md",
-          "Runbook: payments-api > Symptom: PAY-5034 Cardlink timeouts > Diagnosis"
-        ],
-        [
-          "runbooks/payments-api.md",
-          "Runbook: payments-api > Dashboards and logs"
         ]
       ]
     },
@@ -376,31 +376,31 @@
       "id": "q11",
       "category": "error_code",
       "question": "What does PAY-5021 mean?",
-      "top_score": 0.6999874114990234,
-      "first_rank": 5,
+      "top_score": 0.6971367597579956,
+      "first_rank": 4,
       "recall": 1.0,
       "precision": 0.2,
-      "reciprocal_rank": 0.2,
+      "reciprocal_rank": 0.25,
       "returned": [
         [
           "alerts/alerts.yaml",
           "Alerts > PaymentsApiDbPoolSaturation"
         ],
         [
-          "changelog/CHANGELOG.md",
-          "Release changelog > 2026-10-02 payments-api v2.13.2"
-        ],
-        [
           "alerts/alerts.yaml",
           "Alerts > PaymentsApiHighErrorRate"
         ],
         [
-          "postmortems/PM-2026-031-payments-pool-exhaustion.md",
-          "Postmortem PM-2026-031: payments-api database pool exhausted during a flash sale > Impact"
+          "changelog/CHANGELOG.md",
+          "Release changelog > 2026-10-02 payments-api v2.13.2"
         ],
         [
           "runbooks/payments-api.md",
           "Runbook: payments-api > Symptom: elevated 5xx after a deploy > Diagnosis"
+        ],
+        [
+          "postmortems/PM-2026-031-payments-pool-exhaustion.md",
+          "Postmortem PM-2026-031: payments-api database pool exhausted during a flash sale > Impact"
         ]
       ]
     },
@@ -408,7 +408,7 @@
       "id": "q12",
       "category": "error_code",
       "question": "I see PAY-5034 in the logs",
-      "top_score": 0.7099897861480763,
+      "top_score": 0.7072289164525929,
       "first_rank": null,
       "recall": 0.0,
       "precision": 0.0,
@@ -423,16 +423,16 @@
           "Runbook: payments-api > Symptom: elevated 5xx after a deploy > Diagnosis"
         ],
         [
-          "runbooks/payments-api.md",
-          "Runbook: payments-api > Dashboards and logs"
+          "alerts/alerts.yaml",
+          "Alerts > PaymentsWorkerQueueBacklog"
         ],
         [
           "postmortems/PM-2026-031-payments-pool-exhaustion.md",
           "Postmortem PM-2026-031: payments-api database pool exhausted during a flash sale > Timeline (UTC)"
         ],
         [
-          "alerts/alerts.yaml",
-          "Alerts > PaymentsWorkerQueueBacklog"
+          "changelog/CHANGELOG.md",
+          "Release changelog > 2026-11-25 payments-worker v1.10.0"
         ]
       ]
     },
@@ -440,7 +440,7 @@
       "id": "q13",
       "category": "error_code",
       "question": "PWK-3110 keeps repeating in the logs",
-      "top_score": 0.7038732204323909,
+      "top_score": 0.699484109878545,
       "first_rank": 1,
       "recall": 1.0,
       "precision": 0.2,
@@ -449,10 +449,6 @@
         [
           "runbooks/payments-worker.md",
           "Runbook: payments-worker > Symptom: queue backlog is growing > Diagnosis"
-        ],
-        [
-          "postmortems/PM-2026-036-payments-poison-message.md",
-          "Postmortem PM-2026-036: payments-worker blocked by a poison message > Impact"
         ],
         [
           "runbooks/payments-worker.md",
@@ -464,6 +460,10 @@
         ],
         [
           "postmortems/PM-2026-036-payments-poison-message.md",
+          "Postmortem PM-2026-036: payments-worker blocked by a poison message > Impact"
+        ],
+        [
+          "postmortems/PM-2026-036-payments-poison-message.md",
           "Postmortem PM-2026-036: payments-worker blocked by a poison message > Timeline (UTC)"
         ]
       ]
@@ -472,7 +472,7 @@
       "id": "q14",
       "category": "error_code",
       "question": "Logins fail with AUTH-5003, how do I fix it?",
-      "top_score": 0.7392855441996143,
+      "top_score": 0.7372124195098877,
       "first_rank": 1,
       "recall": 1.0,
       "precision": 0.2,
@@ -491,8 +491,8 @@
           "Alerts > AuthLoginFailureRateHigh"
         ],
         [
-          "postmortems/PM-2026-027-auth-key-rotation.md",
-          "Postmortem PM-2026-027: login failures after a signing key rotation > Impact"
+          "alerts/alerts.yaml",
+          "Alerts > AuthSessionStoreDown"
         ],
         [
           "runbooks/auth-service.md",
@@ -504,31 +504,31 @@
       "id": "q15",
       "category": "error_code",
       "question": "ORD-5102 errors on order creation",
-      "top_score": 0.7912908432272331,
-      "first_rank": 5,
+      "top_score": 0.7752379775047302,
+      "first_rank": 4,
       "recall": 1.0,
       "precision": 0.2,
-      "reciprocal_rank": 0.2,
+      "reciprocal_rank": 0.25,
       "returned": [
+        [
+          "runbooks/orders-api.md",
+          "Runbook: orders-api > Symptom: order creation fails with ORD-5102 (inventory lock timeout) > Mitigation"
+        ],
         [
           "postmortems/PM-2026-033-orders-pool-exhaustion.md",
           "Postmortem PM-2026-033: orders-api database pool exhausted after a deploy > Impact"
         ],
         [
           "runbooks/orders-api.md",
-          "Runbook: orders-api > Symptom: order creation fails with ORD-5102 (inventory lock timeout) > Mitigation"
-        ],
-        [
-          "runbooks/orders-api.md",
           "Runbook: orders-api > Symptom: ORD-5101 database pool exhausted > Mitigation"
-        ],
-        [
-          "alerts/alerts.yaml",
-          "Alerts > OrdersApiInventoryLockTimeouts"
         ],
         [
           "runbooks/orders-api.md",
           "Runbook: orders-api > Symptom: order creation fails with ORD-5102 (inventory lock timeout) > Diagnosis"
+        ],
+        [
+          "alerts/alerts.yaml",
+          "Alerts > OrdersApiInventoryLockTimeouts"
         ]
       ]
     },
@@ -536,7 +536,7 @@
       "id": "q16",
       "category": "error_code",
       "question": "NTF-4502 appears in the notification logs, what is the fix?",
-      "top_score": 0.7881167531013544,
+      "top_score": 0.7838678827207033,
       "first_rank": 1,
       "recall": 1.0,
       "precision": 0.2,
@@ -551,16 +551,16 @@
           "Runbook: notification-service > Symptom: text messages failing (NTF-4502 TextBridge authentication) > Diagnosis"
         ],
         [
+          "runbooks/notification-service.md",
+          "Runbook: notification-service > Symptom: emails delayed or not delivered (NTF-4031) > Diagnosis"
+        ],
+        [
           "postmortems/PM-2026-022-notification-email-delay.md",
           "Postmortem PM-2026-022: delayed emails after the provider switch > Timeline (UTC)"
         ],
         [
           "alerts/alerts.yaml",
           "Alerts > NotificationEmailRateLimited"
-        ],
-        [
-          "runbooks/notification-service.md",
-          "Runbook: notification-service > Symptom: emails delayed or not delivered (NTF-4031) > Diagnosis"
         ]
       ]
     },
@@ -568,7 +568,7 @@
       "id": "q17",
       "category": "error_code",
       "question": "PWK-3207 idempotency conflict on a refund",
-      "top_score": 0.8427887746347518,
+      "top_score": 0.8208641058464086,
       "first_rank": 1,
       "recall": 1.0,
       "precision": 0.2,
@@ -591,8 +591,8 @@
           "Alerts > PaymentsWorkerQueueBacklog"
         ],
         [
-          "postmortems/PM-2026-036-payments-poison-message.md",
-          "Postmortem PM-2026-036: payments-worker blocked by a poison message > Timeline (UTC)"
+          "runbooks/payments-worker.md",
+          "Runbook: payments-worker > Symptom: queue backlog is growing > Diagnosis"
         ]
       ]
     },
@@ -600,7 +600,7 @@
       "id": "q18",
       "category": "error_code",
       "question": "AUTH-4290 lockouts, can I unlock the accounts?",
-      "top_score": 0.7945484992592646,
+      "top_score": 0.7836389074540804,
       "first_rank": 1,
       "recall": 1.0,
       "precision": 0.2,
@@ -624,7 +624,7 @@
         ],
         [
           "runbooks/auth-service.md",
-          "Runbook: auth-service > Escalation"
+          "Runbook: auth-service > Symptom: spike of 401 errors after a key rotation > Mitigation"
         ]
       ]
     },
@@ -632,7 +632,7 @@
       "id": "q19",
       "category": "alert",
       "question": "What does the alert PaymentsApiHighErrorRate mean?",
-      "top_score": 0.8388258910878976,
+      "top_score": 0.8351810771011022,
       "first_rank": 1,
       "recall": 1.0,
       "precision": 0.2,
@@ -648,15 +648,15 @@
         ],
         [
           "alerts/alerts.yaml",
-          "Alerts > PaymentsWorkerQueueBacklog"
-        ],
-        [
-          "alerts/alerts.yaml",
           "Alerts > PaymentsApiCardlinkLatency"
         ],
         [
           "alerts/alerts.yaml",
-          "Alerts > PaymentsSettlementLate"
+          "Alerts > PaymentsWorkerQueueBacklog"
+        ],
+        [
+          "alerts/alerts.yaml",
+          "Alerts > NotificationEmailRateLimited"
         ]
       ]
     },
@@ -664,7 +664,7 @@
       "id": "q20",
       "category": "alert",
       "question": "OrdersEventsConsumerLag is firing",
-      "top_score": 0.7616015161515641,
+      "top_score": 0.7488631456412773,
       "first_rank": 1,
       "recall": 1.0,
       "precision": 0.2,
@@ -679,16 +679,16 @@
           "Runbook: orders-api > Symptom: order creation fails with ORD-5102 (inventory lock timeout) > Mitigation"
         ],
         [
-          "postmortems/PM-2026-031-payments-pool-exhaustion.md",
-          "Postmortem PM-2026-031: payments-api database pool exhausted during a flash sale > Timeline (UTC)"
-        ],
-        [
-          "postmortems/PM-2026-036-payments-poison-message.md",
-          "Postmortem PM-2026-036: payments-worker blocked by a poison message > Timeline (UTC)"
+          "runbooks/orders-api.md",
+          "Runbook: orders-api > Symptom: consumer lag on orders.events above 10,000 (ORD-6001) > Diagnosis"
         ],
         [
           "runbooks/orders-api.md",
-          "Runbook: orders-api > Escalation"
+          "Runbook: orders-api > Symptom: consumer lag on orders.events above 10,000 (ORD-6001) > Mitigation"
+        ],
+        [
+          "changelog/CHANGELOG.md",
+          "Release changelog > 2026-11-24 orders-api v6.8.0"
         ]
       ]
     },
@@ -696,7 +696,7 @@
       "id": "q21",
       "category": "alert",
       "question": "SearchIndexingLag alert, what triggers it?",
-      "top_score": 0.788176131953233,
+      "top_score": 0.7890413277769894,
       "first_rank": 1,
       "recall": 1.0,
       "precision": 0.2,
@@ -707,20 +707,20 @@
           "Alerts > SearchIndexingLag"
         ],
         [
-          "postmortems/PM-2026-014-search-stale-results.md",
-          "Postmortem PM-2026-014: stale search results after node replacement > Action items"
+          "alerts/alerts.yaml",
+          "Alerts > SearchLatencyP95High"
         ],
         [
           "postmortems/PM-2026-014-search-stale-results.md",
           "Postmortem PM-2026-014: stale search results after node replacement > Timeline (UTC)"
         ],
         [
-          "alerts/alerts.yaml",
-          "Alerts > SearchLatencyP95High"
+          "postmortems/PM-2026-014-search-stale-results.md",
+          "Postmortem PM-2026-014: stale search results after node replacement > Action items"
         ],
         [
           "runbooks/search-service.md",
-          "Runbook: search-service > Symptom: p95 latency above 800 ms > Diagnosis"
+          "Runbook: search-service > Symptom: stale search results (SRCH-2002 indexing lag) > Diagnosis"
         ]
       ]
     },
@@ -728,19 +728,19 @@
       "id": "q22",
       "category": "alert",
       "question": "Which alert warns me that the nightly settlement did not complete?",
-      "top_score": 0.8025699140173146,
-      "first_rank": 2,
+      "top_score": 0.80067880159725,
+      "first_rank": 1,
       "recall": 1.0,
       "precision": 0.2,
-      "reciprocal_rank": 0.5,
+      "reciprocal_rank": 1.0,
       "returned": [
-        [
-          "runbooks/payments-worker.md",
-          "Runbook: payments-worker > Symptom: nightly settlement not finished by 03:00 UTC > Diagnosis"
-        ],
         [
           "alerts/alerts.yaml",
           "Alerts > PaymentsSettlementLate"
+        ],
+        [
+          "runbooks/payments-worker.md",
+          "Runbook: payments-worker > Symptom: nightly settlement not finished by 03:00 UTC > Diagnosis"
         ],
         [
           "runbooks/payments-worker.md",
@@ -760,7 +760,7 @@
       "id": "q23",
       "category": "alert",
       "question": "AuthServiceUnknownKidSpike just paged me, what do I do?",
-      "top_score": 0.7196071482173079,
+      "top_score": 0.7057367142595932,
       "first_rank": 1,
       "recall": 1.0,
       "precision": 0.4,
@@ -775,16 +775,16 @@
           "Postmortem PM-2026-027: login failures after a signing key rotation > Timeline (UTC)"
         ],
         [
-          "postmortems/PM-2026-027-auth-key-rotation.md",
-          "Postmortem PM-2026-027: login failures after a signing key rotation > Impact"
-        ],
-        [
-          "changelog/CHANGELOG.md",
-          "Release changelog > 2026-07-02 notification-service v3.2.1"
+          "runbooks/auth-service.md",
+          "Runbook: auth-service > Symptom: spike of 401 errors after a key rotation > Diagnosis"
         ],
         [
           "runbooks/auth-service.md",
-          "Runbook: auth-service > Symptom: spike of 401 errors after a key rotation > Diagnosis"
+          "Runbook: auth-service > Symptom: spike of 401 errors after a key rotation > Mitigation"
+        ],
+        [
+          "runbooks/auth-service.md",
+          "Runbook: auth-service > Symptom: login failures with AUTH-5003 (session store unavailable) > Diagnosis"
         ]
       ]
     },
@@ -792,7 +792,7 @@
       "id": "q24",
       "category": "alert",
       "question": "NotificationBacklog fired, how do I reduce the backlog?",
-      "top_score": 0.7574931608883492,
+      "top_score": 0.7438277227827231,
       "first_rank": 1,
       "recall": 1.0,
       "precision": 0.4,
@@ -804,11 +804,11 @@
         ],
         [
           "runbooks/notification-service.md",
-          "Runbook: notification-service > Symptom: backlog in notify.outbound > Mitigation"
+          "Runbook: notification-service > Symptom: backlog in notify.outbound > Diagnosis"
         ],
         [
           "runbooks/notification-service.md",
-          "Runbook: notification-service > Symptom: backlog in notify.outbound > Diagnosis"
+          "Runbook: notification-service > Symptom: backlog in notify.outbound > Mitigation"
         ],
         [
           "runbooks/notification-service.md",
@@ -816,7 +816,7 @@
         ],
         [
           "runbooks/notification-service.md",
-          "Runbook: notification-service > Dashboards and logs"
+          "Runbook: notification-service > Symptom: emails delayed or not delivered (NTF-4031) > Mitigation"
         ]
       ]
     },
@@ -824,11 +824,11 @@
       "id": "q25",
       "category": "service_confusion",
       "question": "The payments queue is backed up",
-      "top_score": 0.7228051589247503,
-      "first_rank": 3,
+      "top_score": 0.7206422520066663,
+      "first_rank": 4,
       "recall": 1.0,
       "precision": 0.2,
-      "reciprocal_rank": 0.3333333333333333,
+      "reciprocal_rank": 0.25,
       "returned": [
         [
           "alerts/alerts.yaml",
@@ -840,11 +840,11 @@
         ],
         [
           "runbooks/payments-worker.md",
-          "Runbook: payments-worker > Symptom: queue backlog is growing > Diagnosis"
+          "Runbook: payments-worker > Symptom: queue backlog is growing > Mitigation"
         ],
         [
           "runbooks/payments-worker.md",
-          "Runbook: payments-worker > Symptom: queue backlog is growing > Mitigation"
+          "Runbook: payments-worker > Symptom: queue backlog is growing > Diagnosis"
         ],
         [
           "postmortems/PM-2026-031-payments-pool-exhaustion.md",
@@ -856,27 +856,27 @@
       "id": "q26",
       "category": "service_confusion",
       "question": "Customer card authorizations are timing out",
-      "top_score": 0.709779679775238,
-      "first_rank": 4,
+      "top_score": 0.6960522143856354,
+      "first_rank": 3,
       "recall": 1.0,
       "precision": 0.2,
-      "reciprocal_rank": 0.25,
+      "reciprocal_rank": 0.3333333333333333,
       "returned": [
-        [
-          "runbooks/payments-api.md",
-          "Runbook: payments-api > Symptom: PAY-5034 Cardlink timeouts > Mitigation"
-        ],
         [
           "changelog/CHANGELOG.md",
           "Release changelog > 2026-11-26 payments-api v2.14.1"
         ],
         [
-          "changelog/CHANGELOG.md",
-          "Release changelog > 2026-10-02 payments-api v2.13.2"
+          "runbooks/payments-api.md",
+          "Runbook: payments-api > Symptom: PAY-5034 Cardlink timeouts > Mitigation"
         ],
         [
           "runbooks/payments-api.md",
           "Runbook: payments-api > Symptom: PAY-5034 Cardlink timeouts > Diagnosis"
+        ],
+        [
+          "changelog/CHANGELOG.md",
+          "Release changelog > 2026-10-02 payments-api v2.13.2"
         ],
         [
           "alerts/alerts.yaml",
@@ -888,7 +888,7 @@
       "id": "q27",
       "category": "service_confusion",
       "question": "The nightly settlement job did not finish, how do I resume it?",
-      "top_score": 0.8317264318466187,
+      "top_score": 0.8068910837173462,
       "first_rank": 1,
       "recall": 1.0,
       "precision": 0.2,
@@ -920,7 +920,7 @@
       "id": "q28",
       "category": "service_confusion",
       "question": "What does payments-worker do and how is it different from payments-api?",
-      "top_score": 0.7902880907058716,
+      "top_score": 0.789902925491333,
       "first_rank": 2,
       "recall": 1.0,
       "precision": 0.2,
@@ -952,11 +952,11 @@
       "id": "q29",
       "category": "similar_incident",
       "question": "Has a database connection pool been exhausted before? What happened?",
-      "top_score": 0.781913161277771,
-      "first_rank": 3,
+      "top_score": 0.7576925980357113,
+      "first_rank": 2,
       "recall": 0.5,
       "precision": 0.2,
-      "reciprocal_rank": 0.3333333333333333,
+      "reciprocal_rank": 0.5,
       "returned": [
         [
           "runbooks/orders-api.md",
@@ -964,11 +964,11 @@
         ],
         [
           "postmortems/PM-2026-033-orders-pool-exhaustion.md",
-          "Postmortem PM-2026-033: orders-api database pool exhausted after a deploy > Impact"
+          "Postmortem PM-2026-033: orders-api database pool exhausted after a deploy > Summary"
         ],
         [
           "postmortems/PM-2026-033-orders-pool-exhaustion.md",
-          "Postmortem PM-2026-033: orders-api database pool exhausted after a deploy > Summary"
+          "Postmortem PM-2026-033: orders-api database pool exhausted after a deploy > Impact"
         ],
         [
           "postmortems/PM-2026-033-orders-pool-exhaustion.md",
@@ -976,7 +976,7 @@
         ],
         [
           "postmortems/PM-2026-033-orders-pool-exhaustion.md",
-          "Postmortem PM-2026-033: orders-api database pool exhausted after a deploy > Action items"
+          "Postmortem PM-2026-033: orders-api database pool exhausted after a deploy > Root cause"
         ]
       ]
     },
@@ -984,11 +984,11 @@
       "id": "q30",
       "category": "similar_incident",
       "question": "The autoscaler added pods during a flash sale and payments failed. Has this happened?",
-      "top_score": 0.8540454848395178,
-      "first_rank": 4,
+      "top_score": 0.8172197341919003,
+      "first_rank": 5,
       "recall": 1.0,
       "precision": 0.2,
-      "reciprocal_rank": 0.25,
+      "reciprocal_rank": 0.2,
       "returned": [
         [
           "postmortems/PM-2026-031-payments-pool-exhaustion.md",
@@ -1000,15 +1000,15 @@
         ],
         [
           "postmortems/PM-2026-031-payments-pool-exhaustion.md",
+          "Postmortem PM-2026-031: payments-api database pool exhausted during a flash sale > Action items"
+        ],
+        [
+          "postmortems/PM-2026-031-payments-pool-exhaustion.md",
           "Postmortem PM-2026-031: payments-api database pool exhausted during a flash sale > Resolution"
         ],
         [
           "postmortems/PM-2026-031-payments-pool-exhaustion.md",
           "Postmortem PM-2026-031: payments-api database pool exhausted during a flash sale > Root cause"
-        ],
-        [
-          "postmortems/PM-2026-031-payments-pool-exhaustion.md",
-          "Postmortem PM-2026-031: payments-api database pool exhausted during a flash sale > Action items"
         ]
       ]
     },
@@ -1016,7 +1016,7 @@
       "id": "q31",
       "category": "similar_incident",
       "question": "Order creation failed after a release doubled the pool size. What was the cause?",
-      "top_score": 0.8040920975263192,
+      "top_score": 0.7704988718032837,
       "first_rank": 1,
       "recall": 0.5,
       "precision": 0.2,
@@ -1031,16 +1031,16 @@
           "Postmortem PM-2026-033: orders-api database pool exhausted after a deploy > Resolution"
         ],
         [
+          "changelog/CHANGELOG.md",
+          "Release changelog > 2026-11-14 orders-api v6.7.1"
+        ],
+        [
           "postmortems/PM-2026-033-orders-pool-exhaustion.md",
           "Postmortem PM-2026-033: orders-api database pool exhausted after a deploy > Impact"
         ],
         [
           "postmortems/PM-2026-033-orders-pool-exhaustion.md",
           "Postmortem PM-2026-033: orders-api database pool exhausted after a deploy > Timeline (UTC)"
-        ],
-        [
-          "changelog/CHANGELOG.md",
-          "Release changelog > 2026-11-14 orders-api v6.7.1"
         ]
       ]
     },
@@ -1048,7 +1048,7 @@
       "id": "q32",
       "category": "similar_incident",
       "question": "Has a malformed message already blocked the settlement queue?",
-      "top_score": 0.8155712728372599,
+      "top_score": 0.7693412533206124,
       "first_rank": 1,
       "recall": 1.0,
       "precision": 0.2,
@@ -1059,10 +1059,6 @@
           "Postmortem PM-2026-036: payments-worker blocked by a poison message > Summary"
         ],
         [
-          "postmortems/PM-2026-036-payments-poison-message.md",
-          "Postmortem PM-2026-036: payments-worker blocked by a poison message > Impact"
-        ],
-        [
           "alerts/alerts.yaml",
           "Alerts > PaymentsWorkerQueueBacklog"
         ],
@@ -1071,8 +1067,12 @@
           "Postmortem PM-2026-036: payments-worker blocked by a poison message > Timeline (UTC)"
         ],
         [
+          "postmortems/PM-2026-036-payments-poison-message.md",
+          "Postmortem PM-2026-036: payments-worker blocked by a poison message > Impact"
+        ],
+        [
           "runbooks/payments-worker.md",
-          "Runbook: payments-worker > Symptom: queue backlog is growing > Diagnosis"
+          "Runbook: payments-worker > Symptom: queue backlog is growing > Mitigation"
         ]
       ]
     },
@@ -1080,10 +1080,10 @@
       "id": "q33",
       "category": "stale_doc",
       "question": "What is the email rate limit of our provider?",
-      "top_score": 0.7949599982810053,
+      "top_score": 0.7968545914633726,
       "first_rank": 2,
-      "recall": 0.75,
-      "precision": 0.6,
+      "recall": 0.5,
+      "precision": 0.4,
       "reciprocal_rank": 0.5,
       "returned": [
         [
@@ -1096,15 +1096,15 @@
         ],
         [
           "postmortems/PM-2026-022-notification-email-delay.md",
-          "Postmortem PM-2026-022: delayed emails after the provider switch > Resolution"
+          "Postmortem PM-2026-022: delayed emails after the provider switch > Root cause"
         ],
         [
           "postmortems/PM-2026-022-notification-email-delay.md",
           "Postmortem PM-2026-022: delayed emails after the provider switch > Action items"
         ],
         [
-          "postmortems/PM-2026-022-notification-email-delay.md",
-          "Postmortem PM-2026-022: delayed emails after the provider switch > Root cause"
+          "runbooks/notification-service.md",
+          "Runbook: notification-service > Symptom: emails delayed or not delivered (NTF-4031) > Diagnosis"
         ]
       ]
     },
@@ -1112,31 +1112,31 @@
       "id": "q34",
       "category": "stale_doc",
       "question": "How many database connections does each payments-api pod use?",
-      "top_score": 0.8455759974970835,
-      "first_rank": 4,
+      "top_score": 0.8167436828170026,
+      "first_rank": 2,
       "recall": 0.5,
       "precision": 0.2,
-      "reciprocal_rank": 0.25,
+      "reciprocal_rank": 0.5,
       "returned": [
         [
           "postmortems/PM-2026-031-payments-pool-exhaustion.md",
           "Postmortem PM-2026-031: payments-api database pool exhausted during a flash sale > Root cause"
         ],
         [
-          "postmortems/PM-2026-031-payments-pool-exhaustion.md",
-          "Postmortem PM-2026-031: payments-api database pool exhausted during a flash sale > Summary"
+          "changelog/CHANGELOG.md",
+          "Release changelog > 2026-11-18 payments-api v2.14.0"
         ],
         [
           "alerts/alerts.yaml",
           "Alerts > PaymentsApiDbPoolSaturation"
         ],
         [
-          "changelog/CHANGELOG.md",
-          "Release changelog > 2026-11-18 payments-api v2.14.0"
+          "postmortems/PM-2026-031-payments-pool-exhaustion.md",
+          "Postmortem PM-2026-031: payments-api database pool exhausted during a flash sale > Summary"
         ],
         [
-          "postmortems/PM-2026-033-orders-pool-exhaustion.md",
-          "Postmortem PM-2026-033: orders-api database pool exhausted after a deploy > Root cause"
+          "runbooks/payments-api.md",
+          "Runbook: payments-api > Overview"
         ]
       ]
     },
@@ -1144,7 +1144,7 @@
       "id": "q35",
       "category": "stale_doc",
       "question": "How do I rebuild the search index?",
-      "top_score": 0.76825735663601,
+      "top_score": 0.7449141962800684,
       "first_rank": 1,
       "recall": 0.5,
       "precision": 0.2,
@@ -1153,6 +1153,10 @@
         [
           "postmortems/PM-2026-014-search-stale-results.md",
           "Postmortem PM-2026-014: stale search results after node replacement > Resolution"
+        ],
+        [
+          "runbooks/search-service.md",
+          "Runbook: search-service > Symptom: stale search results (SRCH-2002 indexing lag) > Mitigation"
         ],
         [
           "postmortems/PM-2026-014-search-stale-results.md",
@@ -1165,10 +1169,6 @@
         [
           "postmortems/PM-2026-014-search-stale-results.md",
           "Postmortem PM-2026-014: stale search results after node replacement > Summary"
-        ],
-        [
-          "runbooks/search-service.md",
-          "Runbook: search-service > Symptom: stale search results (SRCH-2002 indexing lag) > Mitigation"
         ]
       ]
     },
@@ -1176,11 +1176,11 @@
       "id": "q36",
       "category": "stale_doc",
       "question": "How do I purge the pricing cache?",
-      "top_score": 0.7411357914724488,
-      "first_rank": null,
-      "recall": 0.0,
-      "precision": 0.0,
-      "reciprocal_rank": 0.0,
+      "top_score": 0.7017175136972968,
+      "first_rank": 3,
+      "recall": 1.0,
+      "precision": 0.2,
+      "reciprocal_rank": 0.3333333333333333,
       "returned": [
         [
           "runbooks/payments-api.md",
@@ -1191,16 +1191,16 @@
           "Runbook: payments-api > Symptom: high latency without errors > Diagnosis"
         ],
         [
+          "changelog/CHANGELOG.md",
+          "Release changelog > 2026-11-18 payments-api v2.14.0"
+        ],
+        [
           "postmortems/PM-2026-031-payments-pool-exhaustion.md",
           "Postmortem PM-2026-031: payments-api database pool exhausted during a flash sale > Timeline (UTC)"
         ],
         [
           "runbooks/search-service.md",
           "Runbook: search-service > Symptom: p95 latency above 800 ms > Mitigation"
-        ],
-        [
-          "postmortems/PM-2026-031-payments-pool-exhaustion.md",
-          "Postmortem PM-2026-031: payments-api database pool exhausted during a flash sale > Resolution"
         ]
       ]
     },
@@ -1208,7 +1208,7 @@
       "id": "q37",
       "category": "stale_doc",
       "question": "Which email provider does notification-service use now?",
-      "top_score": 0.8042097571021174,
+      "top_score": 0.8036595109396739,
       "first_rank": 1,
       "recall": 1.0,
       "precision": 0.2,
@@ -1227,8 +1227,8 @@
           "Alerts > NotificationEmailRateLimited"
         ],
         [
-          "changelog/CHANGELOG.md",
-          "Release changelog > 2026-07-02 notification-service v3.2.1"
+          "postmortems/PM-2026-022-notification-email-delay.md",
+          "Postmortem PM-2026-022: delayed emails after the provider switch > Root cause"
         ],
         [
           "postmortems/PM-2026-022-notification-email-delay.md",
@@ -1240,16 +1240,12 @@
       "id": "q38",
       "category": "stale_doc",
       "question": "What is the maximum number of payments-api pods the autoscaler can create?",
-      "top_score": 0.863537839861981,
-      "first_rank": 3,
+      "top_score": 0.8355233473209557,
+      "first_rank": 2,
       "recall": 1.0,
       "precision": 0.4,
-      "reciprocal_rank": 0.3333333333333333,
+      "reciprocal_rank": 0.5,
       "returned": [
-        [
-          "postmortems/PM-2026-031-payments-pool-exhaustion.md",
-          "Postmortem PM-2026-031: payments-api database pool exhausted during a flash sale > Root cause"
-        ],
         [
           "postmortems/PM-2026-031-payments-pool-exhaustion.md",
           "Postmortem PM-2026-031: payments-api database pool exhausted during a flash sale > Timeline (UTC)"
@@ -1260,7 +1256,11 @@
         ],
         [
           "postmortems/PM-2026-031-payments-pool-exhaustion.md",
-          "Postmortem PM-2026-031: payments-api database pool exhausted during a flash sale > Resolution"
+          "Postmortem PM-2026-031: payments-api database pool exhausted during a flash sale > Root cause"
+        ],
+        [
+          "postmortems/PM-2026-031-payments-pool-exhaustion.md",
+          "Postmortem PM-2026-031: payments-api database pool exhausted during a flash sale > Summary"
         ],
         [
           "postmortems/PM-2026-031-payments-pool-exhaustion.md",
@@ -1272,7 +1272,7 @@
       "id": "q39",
       "category": "no_answer",
       "question": "How do I fix slow recommendations?",
-      "top_score": 0.7624748632341787,
+      "top_score": 0.7527716454539721,
       "first_rank": null,
       "recall": null,
       "precision": null,
@@ -1295,8 +1295,8 @@
           "Runbook: search-service > Symptom: stale search results (SRCH-2002 indexing lag) > Diagnosis"
         ],
         [
-          "changelog/CHANGELOG.md",
-          "Release changelog > 2026-09-15 recommendation-service v1.4.0"
+          "runbooks/search-service.md",
+          "Runbook: search-service > Symptom: stale search results (SRCH-2002 indexing lag) > Mitigation"
         ]
       ]
     },
@@ -1304,7 +1304,7 @@
       "id": "q40",
       "category": "no_answer",
       "question": "The recommendation model has not been retrained for a week, what should I do?",
-      "top_score": 0.7668728460929649,
+      "top_score": 0.7539791093462443,
       "first_rank": null,
       "recall": null,
       "precision": null,
@@ -1324,11 +1324,11 @@
         ],
         [
           "postmortems/PM-2026-014-search-stale-results.md",
-          "Postmortem PM-2026-014: stale search results after node replacement > Summary"
+          "Postmortem PM-2026-014: stale search results after node replacement > Timeline (UTC)"
         ],
         [
           "postmortems/PM-2026-014-search-stale-results.md",
-          "Postmortem PM-2026-014: stale search results after node replacement > Timeline (UTC)"
+          "Postmortem PM-2026-014: stale search results after node replacement > Action items"
         ]
       ]
     },
@@ -1336,31 +1336,31 @@
       "id": "q41",
       "category": "no_answer",
       "question": "How do I restore a Kafka cluster from a backup?",
-      "top_score": 0.6028988002002965,
+      "top_score": 0.5837244043514498,
       "first_rank": null,
       "recall": null,
       "precision": null,
       "reciprocal_rank": null,
       "returned": [
         [
-          "postmortems/PM-2026-027-auth-key-rotation.md",
-          "Postmortem PM-2026-027: login failures after a signing key rotation > Resolution"
+          "runbooks/auth-service.md",
+          "Runbook: auth-service > Symptom: spike of 401 errors after a key rotation > Mitigation"
+        ],
+        [
+          "runbooks/search-service.md",
+          "Runbook: search-service > Symptom: stale search results (SRCH-2002 indexing lag) > Mitigation"
         ],
         [
           "postmortems/PM-2026-014-search-stale-results.md",
           "Postmortem PM-2026-014: stale search results after node replacement > Root cause"
         ],
         [
-          "postmortems/PM-2026-031-payments-pool-exhaustion.md",
-          "Postmortem PM-2026-031: payments-api database pool exhausted during a flash sale > Resolution"
-        ],
-        [
-          "runbooks/auth-service.md",
-          "Runbook: auth-service > Symptom: spike of 401 errors after a key rotation > Mitigation"
+          "runbooks/payments-api.md",
+          "Runbook: payments-api > Symptom: elevated 5xx after a deploy > Mitigation"
         ],
         [
           "runbooks/orders-api.md",
-          "Runbook: orders-api > Symptom: ORD-5101 database pool exhausted > Mitigation"
+          "Runbook: orders-api > Overview"
         ]
       ]
     },
@@ -1368,7 +1368,7 @@
       "id": "q42",
       "category": "no_answer",
       "question": "Who is on call for the data platform team next week?",
-      "top_score": 0.6323100486171315,
+      "top_score": 0.6269085967757069,
       "first_rank": null,
       "recall": null,
       "precision": null,
@@ -1383,16 +1383,16 @@
           "Postmortem PM-2026-014: stale search results after node replacement > Timeline (UTC)"
         ],
         [
-          "changelog/CHANGELOG.md",
-          "Release changelog > 2026-11-24 orders-api v6.8.0"
+          "runbooks/orders-api.md",
+          "Runbook: orders-api > Dashboards and logs"
         ],
         [
           "postmortems/PM-2026-031-payments-pool-exhaustion.md",
           "Postmortem PM-2026-031: payments-api database pool exhausted during a flash sale > Timeline (UTC)"
         ],
         [
-          "postmortems/PM-2026-022-notification-email-delay.md",
-          "Postmortem PM-2026-022: delayed emails after the provider switch > Timeline (UTC)"
+          "changelog/CHANGELOG.md",
+          "Release changelog > 2026-11-24 orders-api v6.8.0"
         ]
       ]
     }

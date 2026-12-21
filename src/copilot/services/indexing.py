@@ -32,7 +32,9 @@ class IndexingService:
             batch = self.chunks.list_unembedded(self.batch_size)
             if not batch:
                 return total
-            texts = [embedding_text(chunk.heading_path, chunk.content) for chunk in batch]
+            texts = [
+                embedding_text(chunk.heading_path, chunk.content, chunk.meta) for chunk in batch
+            ]
             vectors = self.provider.embed_documents(texts)
             for chunk, vector in zip(batch, vectors, strict=True):
                 chunk.embedding = vector
@@ -40,3 +42,8 @@ class IndexingService:
                 chunk.meta = {**chunk.meta, "embedding_model": self.provider.name}
             self.session.flush()
             total += len(batch)
+
+    def rebuild(self) -> int:
+        """Forget every embedding and compute them again, after the embedded text changed."""
+        self.chunks.clear_embeddings()
+        return self.index_missing()

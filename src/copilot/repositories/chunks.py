@@ -1,7 +1,7 @@
 from dataclasses import dataclass, field
 from typing import Any
 
-from sqlalchemy import select, text
+from sqlalchemy import select, text, update
 from sqlalchemy.orm import Session
 
 from copilot.db.models import Chunk, Document, DocumentVersion
@@ -59,6 +59,11 @@ class ChunkRepository:
             .limit(limit)
         )
         return list(self.session.scalars(statement))
+
+    def clear_embeddings(self) -> int:
+        """Forget every stored embedding, so that they are all computed again."""
+        statement = update(Chunk).where(Chunk.embedding.is_not(None)).values(embedding=None)
+        return self.session.execute(statement).rowcount
 
     def search_similar(
         self, query_vector: list[float], limit: int = 5, service: str | None = None

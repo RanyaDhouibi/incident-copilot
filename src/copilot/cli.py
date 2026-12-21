@@ -44,10 +44,11 @@ def ingest(session: Session, corpus_dir: Path) -> IngestionReport:
     return report
 
 
-def index_chunks(session: Session, provider: EmbeddingProvider) -> int:
-    """Embed the chunks that have no embedding yet, in one transaction."""
+def index_chunks(session: Session, provider: EmbeddingProvider, rebuild: bool = False) -> int:
+    """Embed the chunks without embedding (all of them if rebuild), in one transaction."""
     try:
-        count = IndexingService(session, provider).index_missing()
+        service = IndexingService(session, provider)
+        count = service.rebuild() if rebuild else service.index_missing()
     except Exception:
         session.rollback()
         raise
@@ -104,7 +105,12 @@ def build_parser() -> argparse.ArgumentParser:
     ingest_parser = commands.add_parser("ingest", help="Store the corpus in the database")
     ingest_parser.add_argument("--corpus", type=Path, default=DEFAULT_CORPUS)
 
-    commands.add_parser("index", help="Compute the embeddings of the chunks that have none")
+    index_parser = commands.add_parser(
+        "index", help="Compute the embeddings of the chunks that have none"
+    )
+    index_parser.add_argument(
+        "--rebuild", action="store_true", help="Compute all the embeddings again"
+    )
 
     search_parser = commands.add_parser("search", help="Find the chunks closest to a question")
     search_parser.add_argument("query")
@@ -132,7 +138,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             if args.command == "ingest":
                 print_report(ingest(session, args.corpus))
             elif args.command == "index":
-                count = index_chunks(session, get_embedding_provider())
+                count = index_chunks(session, get_embedding_provider(), args.rebuild)
                 print(f"{count} chunks embedded")
             elif args.command == "search":
                 print_hits(session, get_embedding_provider(), args)

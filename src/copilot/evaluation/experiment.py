@@ -24,8 +24,7 @@ def heading_and_content(chunk: Chunk) -> str:
 
 
 def metadata_heading_content(chunk: Chunk) -> str:
-    prefix = f"{chunk.meta.get('service', '')} {chunk.meta.get('doc_type', '')}".strip()
-    return f"{prefix}\n{heading_and_content(chunk)}"
+    return embedding_text(chunk.heading_path, chunk.content, chunk.meta)
 
 
 VARIANTS: dict[str, TextBuilder] = {
