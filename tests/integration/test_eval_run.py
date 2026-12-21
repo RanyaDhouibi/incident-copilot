@@ -26,6 +26,6 @@ def test_the_full_evaluation_runs_on_the_real_corpus_and_questions(db_session: S
     report = run_evaluation(lambda text, limit: service.search(text, limit), questions, k=5)
 
     summary = overall_summary(report)
-    assert summary.questions == 38
+    assert summary.questions == 50
     assert 0.0 <= summary.recall <= 1.0
-    assert len(report.results) == 42
+    assert len(report.results) == 54

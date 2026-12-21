@@ -280,3 +280,79 @@ questions:
   - id: q42
     category: no_answer
     question: "Who is on call for the data platform team next week?"
+
+  # ---- error_code, added in E5 before the code-aware search (not tuned on) ----
+  - id: q43
+    category: error_code
+    question: "What does AUTH-4012 mean and how do I confirm it?"
+    expected:
+      - source: runbooks/auth-service.md
+        section: "Symptom: spike of 401 errors after a key rotation > Diagnosis"
+  - id: q44
+    category: error_code
+    question: "ORD-6001 is firing, how many consumers can I add?"
+    expected:
+      - source: runbooks/orders-api.md
+        section: "Symptom: consumer lag on orders.events above 10,000 (ORD-6001) > Mitigation"
+  - id: q45
+    category: error_code
+    question: "SRCH-2002 keeps showing up in the logs, how do I fix it?"
+    expected:
+      - source: runbooks/search-service.md
+        section: "Symptom: stale search results (SRCH-2002 indexing lag) > Mitigation"
+  - id: q46
+    category: error_code
+    question: "What does PWK-3301 mean?"
+    expected:
+      - source: runbooks/payments-worker.md
+        section: "Symptom: nightly settlement not finished by 03:00 UTC > Diagnosis"
+  - id: q47
+    category: error_code
+    question: "What is NTF-4031?"
+    expected:
+      - source: runbooks/notification-service.md
+        section: "Symptom: emails delayed or not delivered (NTF-4031) > Diagnosis"
+  - id: q48
+    category: error_code
+    question: "PAY-5021 is in the logs, should I add more pods?"
+    expected:
+      - source: runbooks/payments-api.md
+        section: "Symptom: elevated 5xx after a deploy > Mitigation"
+
+  # ---- error_code, sealed in E5: measured only once, with the finished code-aware search ----
+  - id: q49
+    category: error_code
+    question: "AUTH-4290 is firing, could it be credential stuffing?"
+    expected:
+      - source: runbooks/auth-service.md
+        section: "Symptom: users locked out (AUTH-4290) > Diagnosis"
+  - id: q50
+    category: error_code
+    question: "How do I get rid of the poison message behind PWK-3110?"
+    expected:
+      - source: runbooks/payments-worker.md
+        section: "Symptom: queue backlog is growing > Mitigation"
+  - id: q51
+    category: error_code
+    question: "ORD-5101 is in the logs, can I scale out orders-api?"
+    expected:
+      - source: runbooks/orders-api.md
+        section: "Symptom: ORD-5101 database pool exhausted > Mitigation"
+  - id: q52
+    category: error_code
+    question: "PAY-5034 keeps happening, how do I switch to the secondary endpoint?"
+    expected:
+      - source: runbooks/payments-api.md
+        section: "Symptom: PAY-5034 Cardlink timeouts > Mitigation"
+  - id: q53
+    category: error_code
+    question: "NTF-4502 on text messages, how can I find the cause?"
+    expected:
+      - source: runbooks/notification-service.md
+        section: "Symptom: text messages failing (NTF-4502 TextBridge authentication) > Diagnosis"
+  - id: q54
+    category: error_code
+    question: "ORD-5102 errors every night, which job is responsible?"
+    expected:
+      - source: runbooks/orders-api.md
+        section: "Symptom: order creation fails with ORD-5102 (inventory lock timeout) > Diagnosis"
