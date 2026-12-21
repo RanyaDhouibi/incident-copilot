@@ -61,3 +61,14 @@ Two question sets were used. The first one has 48 questions (44 answerable), the
   q35 (stale runbook ahead of its changelog entry).
 - The best score of questions without an answer (0.75) equals the median score of answerable
   questions (0.75): a plain similarity threshold cannot make the assistant abstain.
+
+## E5: freshness warnings
+
+A runbook chunk carries a warning when the changelog has entries of the same service dated after
+the runbook's `last_reviewed`. Nothing is hidden and the ranking does not change.
+
+- Prediction written before the measure: 3 runbooks flagged (payments-api, search-service,
+  notification-service). Measured: 5 of 6 (orders-api and payments-worker too, because real
+  changelog entries are newer than their review). auth-service is up to date.
+- The warning is a signal at document level: it says that newer changes exist, not that the
+  procedure is wrong. The generator (E7) will receive the newer entries to judge it.

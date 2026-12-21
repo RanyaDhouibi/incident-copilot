@@ -36,3 +36,20 @@ def test_the_stale_runbooks_of_the_corpus_get_a_warning(
     hits = service.search("what should I check", 5, service=service_name, doc_type="runbook")
     assert hits
     assert all(hit.warning for hit in hits)
+
+
+@pytest.mark.parametrize("service_name", ["orders-api", "payments-worker"])
+def test_the_other_runbooks_overtaken_by_the_changelog_get_a_warning(
+    db_session: Session, service_name: str
+) -> None:
+    service = prepare(db_session)
+    hits = service.search("what should I check", 5, service=service_name, doc_type="runbook")
+    assert hits
+    assert all(hit.warning for hit in hits)
+
+
+def test_an_up_to_date_runbook_has_no_warning(db_session: Session) -> None:
+    service = prepare(db_session)
+    hits = service.search("what should I check", 5, service="auth-service", doc_type="runbook")
+    assert hits
+    assert all(hit.warning is None for hit in hits)

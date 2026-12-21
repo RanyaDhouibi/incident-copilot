@@ -32,6 +32,9 @@ class SearchResult(BaseModel):
     service: str | None
     doc_type: str | None
     last_reviewed: str | None
+    warning: str | None = Field(
+        default=None, description="Set when the changelog has newer entries."
+    )
 
 
 class SearchResponse(BaseModel):
@@ -50,6 +53,7 @@ def to_result(hit: SearchHit) -> SearchResult:
         service=meta.get("service"),
         doc_type=meta.get("doc_type"),
         last_reviewed=meta.get("last_reviewed"),
+        warning=hit.warning,
     )
 
 

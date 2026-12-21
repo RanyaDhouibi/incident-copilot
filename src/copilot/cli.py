@@ -80,6 +80,8 @@ def print_hits(session: Session, provider: EmbeddingProvider, args: argparse.Nam
         preview = " ".join(hit.content.split())[:PREVIEW_LENGTH]
         print(f"{hit.score:.3f}  {hit.heading_path}")
         print(f"       {hit.source_path}")
+        if hit.warning:
+            print(f"       ! {hit.warning}")
         print(f"       {preview}\n")
 
 
