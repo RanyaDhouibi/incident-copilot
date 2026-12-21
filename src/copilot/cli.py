@@ -1,4 +1,5 @@
 import argparse
+import json
 import logging
 from collections.abc import Sequence
 from pathlib import Path
@@ -9,6 +10,9 @@ from sqlalchemy.orm import Session
 from copilot.core.config import get_settings
 from copilot.core.logging import setup_logging
 from copilot.db.session import dispose_engine, get_engine
+from copilot.evaluation.dataset import load_questions
+from copilot.evaluation.report import format_report, report_to_dict
+from copilot.evaluation.runner import run_evaluation
 from copilot.providers.embeddings import EmbeddingProvider
 from copilot.providers.factory import get_embedding_provider
 from copilot.services.indexing import IndexingService
@@ -24,6 +28,7 @@ from copilot.services.search import SearchService
 
 logger = logging.getLogger(__name__)
 DEFAULT_CORPUS = Path("data/corpus")
+DEFAULT_QUESTIONS = Path("data/eval/questions.yaml")
 PREVIEW_LENGTH = 150
 
 
@@ -68,6 +73,22 @@ def print_hits(session: Session, provider: EmbeddingProvider, args: argparse.Nam
         print(f"       {preview}\n")
 
 
+def evaluate(session: Session, provider: EmbeddingProvider, args: argparse.Namespace) -> None:
+    """Ask every evaluation question to the search and print the scores."""
+    service = SearchService(session, provider)
+    questions = load_questions(args.questions)
+    report = run_evaluation(lambda text, limit: service.search(text, limit), questions, args.k)
+    if not any(result.ranked for result in report.results):
+        print("No result at all. Did you run `ingest` and `index`?")
+        return
+    print(format_report(report))
+    if args.output is not None:
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        content = json.dumps(report_to_dict(report), indent=2, ensure_ascii=False)
+        args.output.write_text(content + "\n", encoding="utf-8")
+        print(f"\nDetails saved in {args.output}")
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="copilot")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -81,6 +102,11 @@ def build_parser() -> argparse.ArgumentParser:
     search_parser.add_argument("query")
     search_parser.add_argument("--limit", type=int, default=5)
     search_parser.add_argument("--service")
+
+    eval_parser = commands.add_parser("eval", help="Score the search on the evaluation questions")
+    eval_parser.add_argument("--questions", type=Path, default=DEFAULT_QUESTIONS)
+    eval_parser.add_argument("--k", type=int, default=5)
+    eval_parser.add_argument("--output", type=Path)
     return parser
 
 
@@ -94,8 +120,10 @@ def main(argv: Sequence[str] | None = None) -> int:
             elif args.command == "index":
                 count = index_chunks(session, get_embedding_provider())
                 print(f"{count} chunks embedded")
-            else:
+            elif args.command == "search":
                 print_hits(session, get_embedding_provider(), args)
+            else:
+                evaluate(session, get_embedding_provider(), args)
     except (ValueError, OSError) as exc:
         logger.error("Command failed, no change was saved: %s", exc)
         return 1
