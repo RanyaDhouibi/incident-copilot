@@ -30,21 +30,28 @@ class SearchService:
         self.chunks = ChunkRepository(session)
 
     def search(
-        self, query: str, limit: int = 5, service: str | None = None, mode: str = "vector"
+        self,
+        query: str,
+        limit: int = 5,
+        service: str | None = None,
+        mode: str = "vector",
+        doc_type: str | None = None,
     ) -> list[SearchHit]:
         if not query.strip():
             raise ValueError("the question must not be empty")
         if mode not in SEARCH_MODES:
             raise ValueError(f"unknown search mode: {mode}")
         if mode == "keyword":
-            found = self.chunks.search_keywords(build_tsquery(query), limit, service)
+            found = self.chunks.search_keywords(build_tsquery(query), limit, service, doc_type)
         elif mode == "hybrid":
-            found = self.hybrid(query, limit, service)
+            found = self.hybrid(query, limit, service, doc_type)
         elif mode == "codes":
-            found = self.with_codes(query, limit, service)
+            found = self.with_codes(query, limit, service, doc_type)
         else:
             vector = self.provider.embed_query(query)
-            found = self.chunks.search_similar(vector, limit=limit, service=service)
+            found = self.chunks.search_similar(
+                vector, limit=limit, service=service, doc_type=doc_type
+            )
         return [
             SearchHit(
                 chunk_id=item.chunk.id,
@@ -57,12 +64,16 @@ class SearchService:
             for item in found
         ]
 
-    def hybrid(self, query: str, limit: int, service: str | None) -> list[SimilarChunk]:
+    def hybrid(
+        self, query: str, limit: int, service: str | None, doc_type: str | None = None
+    ) -> list[SimilarChunk]:
         """Both searches merged by rank. Measured in E5, not adopted. The score is the fusion."""
         pool = max(limit, CANDIDATES)
         vector = self.provider.embed_query(query)
-        by_meaning = self.chunks.search_similar(vector, limit=pool, service=service)
-        by_words = self.chunks.search_keywords(build_tsquery(query), pool, service)
+        by_meaning = self.chunks.search_similar(
+            vector, limit=pool, service=service, doc_type=doc_type
+        )
+        by_words = self.chunks.search_keywords(build_tsquery(query), pool, service, doc_type)
 
         by_id = {item.chunk.id: item for item in by_words}
         by_id.update({item.chunk.id: item for item in by_meaning})
@@ -74,7 +85,9 @@ class SearchService:
         )
         return [replace(by_id[chunk_id], score=score) for chunk_id, score in ranking[:limit]]
 
-    def with_codes(self, query: str, limit: int, service: str | None) -> list[SimilarChunk]:
+    def with_codes(
+        self, query: str, limit: int, service: str | None, doc_type: str | None = None
+    ) -> list[SimilarChunk]:
         """Vector search, with a boost for the chunks that contain an error code of the question.
 
         Two rankings by meaning are merged: one over all the chunks, one over the chunks that
@@ -84,12 +97,20 @@ class SearchService:
         vector = self.provider.embed_query(query)
         codes = extract_codes(query)
         if not codes:
-            return self.chunks.search_similar(vector, limit=limit, service=service)
+            return self.chunks.search_similar(
+                vector, limit=limit, service=service, doc_type=doc_type
+            )
 
         pool = max(limit, CANDIDATES)
-        everywhere = self.chunks.search_similar(vector, limit=pool, service=service)
+        everywhere = self.chunks.search_similar(
+            vector, limit=pool, service=service, doc_type=doc_type
+        )
         with_code = self.chunks.search_similar(
-            vector, limit=pool, service=service, tsquery=build_tsquery(" ".join(codes))
+            vector,
+            limit=pool,
+            service=service,
+            tsquery=build_tsquery(" ".join(codes)),
+            doc_type=doc_type,
         )
         by_id = {item.chunk.id: item for item in with_code}
         by_id.update({item.chunk.id: item for item in everywhere})

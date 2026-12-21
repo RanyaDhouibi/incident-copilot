@@ -61,7 +61,11 @@ class ChunkRepository:
         return list(self.session.scalars(statement))
 
     def search_keywords(
-        self, tsquery: str, limit: int = 5, service: str | None = None
+        self,
+        tsquery: str,
+        limit: int = 5,
+        service: str | None = None,
+        doc_type: str | None = None,
     ) -> list[SimilarChunk]:
         """The chunks that contain the words of a full text query, among current versions.
 
@@ -82,6 +86,8 @@ class ChunkRepository:
         )
         if service is not None:
             statement = statement.where(Chunk.meta.contains({"service": service}))
+        if doc_type is not None:
+            statement = statement.where(Chunk.meta.contains({"doc_type": doc_type}))
         return [
             SimilarChunk(chunk=chunk, source_path=source_path, score=float(score))
             for chunk, source_path, score in self.session.execute(statement)
@@ -98,6 +104,7 @@ class ChunkRepository:
         limit: int = 5,
         service: str | None = None,
         tsquery: str | None = None,
+        doc_type: str | None = None,
     ) -> list[SimilarChunk]:
         """The chunks closest to a vector, among current versions only.
 
@@ -117,6 +124,8 @@ class ChunkRepository:
         )
         if service is not None:
             statement = statement.where(Chunk.meta.contains({"service": service}))
+        if doc_type is not None:
+            statement = statement.where(Chunk.meta.contains({"doc_type": doc_type}))
         if tsquery:  # keep only the chunks that contain these words, still ranked by meaning
             statement = statement.where(
                 Chunk.tsv.op("@@")(func.to_tsquery(literal_column("'english'"), tsquery))

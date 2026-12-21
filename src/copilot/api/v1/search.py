@@ -18,6 +18,9 @@ class SearchRequest(BaseModel):
     query: Question = Field(description="The question, in natural language.")
     limit: int = Field(default=5, ge=1, le=20, description="Maximum number of results.")
     service: str | None = Field(default=None, description="Only keep chunks of this service.")
+    doc_type: str | None = Field(
+        default=None, description="Only keep chunks of this document type (runbook, postmortem...)."
+    )
 
 
 class SearchResult(BaseModel):
@@ -56,5 +59,7 @@ def search(
     db: Session = Depends(get_db),
     provider: EmbeddingProvider = Depends(get_provider),
 ) -> SearchResponse:
-    hits = SearchService(db, provider).search(request.query, request.limit, request.service)
+    hits = SearchService(db, provider).search(
+        request.query, request.limit, request.service, doc_type=request.doc_type
+    )
     return SearchResponse(query=request.query, results=[to_result(hit) for hit in hits])

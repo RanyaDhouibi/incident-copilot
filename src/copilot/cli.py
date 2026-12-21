@@ -66,7 +66,9 @@ def print_report(report: IngestionReport) -> None:
 
 def print_hits(session: Session, provider: EmbeddingProvider, args: argparse.Namespace) -> None:
     service = SearchService(session, provider)
-    hits = service.search(args.query, args.limit, args.service, mode=args.mode)
+    hits = service.search(
+        args.query, args.limit, args.service, mode=args.mode, doc_type=args.doc_type
+    )
     if not hits:
         print("No result. Did you run `index` after `ingest`?")
     for hit in hits:
@@ -119,6 +121,7 @@ def build_parser() -> argparse.ArgumentParser:
     search_parser.add_argument("query")
     search_parser.add_argument("--limit", type=int, default=5)
     search_parser.add_argument("--service")
+    search_parser.add_argument("--doc-type")
     search_parser.add_argument("--mode", choices=SEARCH_MODES, default="vector")
 
     eval_parser = commands.add_parser("eval", help="Score the search on the evaluation questions")

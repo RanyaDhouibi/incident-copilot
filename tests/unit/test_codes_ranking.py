@@ -17,6 +17,7 @@ class StubChunks:
         self.plain = plain
         self.restricted = restricted
         self.tsqueries: list[str | None] = []
+        self.doc_types: list[str | None] = []
 
     def search_similar(
         self,
@@ -24,8 +25,10 @@ class StubChunks:
         limit: int = 5,
         service: str | None = None,
         tsquery: str | None = None,
+        doc_type: str | None = None,
     ) -> list[SimilarChunk]:
         self.tsqueries.append(tsquery)
+        self.doc_types.append(doc_type)
         return self.restricted if tsquery else self.plain
 
 
@@ -64,3 +67,9 @@ def test_the_score_stays_the_cosine_similarity() -> None:
     stub = StubChunks(plain=[item(1, 0.8)], restricted=[item(1, 0.8)])
     hits = service_with(stub).search("PAY-5034", 3, mode="codes")
     assert hits[0].score == 0.8
+
+
+def test_the_document_type_reaches_both_searches() -> None:
+    stub = StubChunks(plain=[item(1)], restricted=[item(1)])
+    service_with(stub).search("PAY-5034", 3, mode="codes", doc_type="runbook")
+    assert stub.doc_types == ["runbook", "runbook"]
