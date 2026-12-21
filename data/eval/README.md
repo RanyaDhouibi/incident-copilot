@@ -72,3 +72,7 @@ the runbook's `last_reviewed`. Nothing is hidden and the ranking does not change
   changelog entries are newer than their review). auth-service is up to date.
 - The warning is a signal at document level: it says that newer changes exist, not that the
   procedure is wrong. The generator (E7) will receive the newer entries to judge it.
+
+Since E5, `codes` is the default search mode of the service, the CLI and the API
+(`DEFAULT_MODE` in `services/search.py`). The result files of this directory were produced with
+an explicit `--mode`, except `baseline.json` (vector, before modes existed).

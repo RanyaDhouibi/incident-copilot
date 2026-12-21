@@ -1,5 +1,5 @@
 from dataclasses import dataclass, replace
-from typing import Any
+from typing import Any, Literal, get_args
 
 from sqlalchemy.orm import Session
 
@@ -10,7 +10,10 @@ from copilot.rag.fusion import reciprocal_rank_fusion
 from copilot.rag.keywords import build_tsquery, extract_codes
 from copilot.repositories.chunks import ChunkRepository, SimilarChunk
 
-SEARCH_MODES = ("vector", "keyword", "hybrid", "codes")
+SearchMode = Literal["vector", "keyword", "hybrid", "codes"]
+SEARCH_MODES = get_args(SearchMode)
+# Chosen by the pre-registered rule of E5 (see data/eval/README.md).
+DEFAULT_MODE: SearchMode = "codes"
 CANDIDATES = 20  # how many chunks each search contributes to a fusion or a cap
 
 
@@ -37,7 +40,7 @@ class SearchService:
         query: str,
         limit: int = 5,
         service: str | None = None,
-        mode: str = "vector",
+        mode: str = DEFAULT_MODE,
         doc_type: str | None = None,
         max_per_document: int | None = None,
     ) -> list[SearchHit]:

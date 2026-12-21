@@ -25,7 +25,7 @@ from copilot.services.ingestion import (
     IngestionReport,
     IngestionService,
 )
-from copilot.services.search import SEARCH_MODES, SearchService
+from copilot.services.search import DEFAULT_MODE, SEARCH_MODES, SearchService
 
 logger = logging.getLogger(__name__)
 DEFAULT_CORPUS = Path("data/corpus")
@@ -133,13 +133,13 @@ def build_parser() -> argparse.ArgumentParser:
     search_parser.add_argument("--limit", type=int, default=5)
     search_parser.add_argument("--service")
     search_parser.add_argument("--doc-type")
-    search_parser.add_argument("--mode", choices=SEARCH_MODES, default="vector")
+    search_parser.add_argument("--mode", choices=SEARCH_MODES, default=DEFAULT_MODE)
     search_parser.add_argument("--max-per-document", type=int, default=None)
 
     eval_parser = commands.add_parser("eval", help="Score the search on the evaluation questions")
     eval_parser.add_argument("--questions", type=Path, default=DEFAULT_QUESTIONS)
     eval_parser.add_argument("--k", type=int, default=5)
-    eval_parser.add_argument("--mode", choices=SEARCH_MODES, default="vector")
+    eval_parser.add_argument("--mode", choices=SEARCH_MODES, default=DEFAULT_MODE)
     eval_parser.add_argument("--max-per-document", type=int, default=None)
     eval_parser.add_argument("--output", type=Path)
 
