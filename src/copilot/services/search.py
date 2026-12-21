@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session
 
 from copilot.providers.embeddings import EmbeddingProvider
 from copilot.rag.diversity import cap_per_document
+from copilot.rag.freshness import stale_warning
 from copilot.rag.fusion import reciprocal_rank_fusion
 from copilot.rag.keywords import build_tsquery, extract_codes
 from copilot.repositories.chunks import ChunkRepository, SimilarChunk
@@ -21,6 +22,7 @@ class SearchHit:
     content: str
     score: float
     meta: dict[str, Any]
+    warning: str | None = None
 
 
 class SearchService:
@@ -61,7 +63,7 @@ class SearchService:
         if max_per_document is not None:
             found = cap_per_document(found, lambda item: item.source_path, max_per_document)
             found = found[:limit]
-        return [
+        hits = [
             SearchHit(
                 chunk_id=item.chunk.id,
                 source_path=item.source_path,
@@ -72,6 +74,18 @@ class SearchService:
             )
             for item in found
         ]
+        return self.with_warnings(hits)
+
+    def with_warnings(self, hits: list[SearchHit]) -> list[SearchHit]:
+        """Mark the runbook chunks that the changelog has overtaken. Order is unchanged."""
+        if not any(hit.meta.get("doc_type") == "runbook" for hit in hits):
+            return hits
+        releases = self.chunks.list_releases()
+        marked = []
+        for hit in hits:
+            warning = stale_warning(hit.meta, releases)
+            marked.append(replace(hit, warning=warning.message if warning else None))
+        return marked
 
     def hybrid(
         self, query: str, limit: int, service: str | None, doc_type: str | None = None

@@ -5,6 +5,7 @@ from sqlalchemy import func, literal_column, select, text, update
 from sqlalchemy.orm import Session
 
 from copilot.db.models import Chunk, Document, DocumentVersion
+from copilot.rag.freshness import Release
 
 
 @dataclass(frozen=True)
@@ -92,6 +93,28 @@ class ChunkRepository:
             SimilarChunk(chunk=chunk, source_path=source_path, score=float(score))
             for chunk, source_path, score in self.session.execute(statement)
         ]
+
+    def list_releases(self) -> list[Release]:
+        """The release changelog entries of the current versions, oldest first."""
+        statement = (
+            select(Chunk.meta)
+            .join(DocumentVersion, Chunk.version_id == DocumentVersion.id)
+            .where(
+                DocumentVersion.is_current.is_(True),
+                Chunk.meta.contains({"doc_type": "changelog"}),
+            )
+        )
+        needed = {"service", "version", "release_date"}
+        releases = [
+            Release(
+                service=meta["service"],
+                version=meta["version"],
+                release_date=meta["release_date"],
+            )
+            for meta in self.session.scalars(statement)
+            if needed <= meta.keys()
+        ]
+        return sorted(releases, key=lambda r: (r.release_date, r.service, r.version))
 
     def clear_embeddings(self) -> int:
         """Forget every stored embedding, so that they are all computed again."""
