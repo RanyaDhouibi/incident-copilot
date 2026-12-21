@@ -33,3 +33,31 @@ Questions of the category `no_answer` have no expected chunk: the right behaviou
   Decision rule for adopting the code-aware search as default (54 questions): recall not lower
   than `vector` by more than 0.01; error_code recall or MRR up by 0.05 or more; questions
   without a code unchanged.
+
+## E5: search modes (k=5)
+
+Two question sets were used. The first one has 48 questions (44 answerable), the second one 54
+(50 answerable). Rows are comparable only within the same set.
+
+| Mode | Questions | Recall | Precision | MRR | Hit | Decision |
+|---|---|---|---|---|---|---|
+| vector | 48 | 0.84 | 0.20 | 0.62 | 0.91 | reference |
+| keyword | 48 | 0.65 | 0.15 | 0.47 | 0.70 | rejected by the rule |
+| hybrid (RRF) | 48 | 0.78 | 0.19 | 0.64 | 0.84 | rejected by the rule |
+| vector | 54 | 0.84 | 0.20 | 0.61 | 0.90 | reference |
+| codes | 54 | 0.88 | 0.20 | 0.65 | 0.94 | adopted by the rule |
+| codes, cap of 1 chunk per document | 54 | 0.58 | 0.14 | 0.56 | 0.66 | rejected by the rule |
+| codes, cap of 2 chunks per document | 54 | 0.83 | 0.20 | 0.64 | 0.88 | rejected by the rule |
+
+- `codes` boosts the chunks that contain an error code written in the question. Without a code, it
+  returns exactly the vector results (covered by an integration test). Questions q49 to q54 were
+  sealed and measured once, with the finished mode: the sealed set is now used up.
+- On the sealed questions `codes` did no harm and improved one rank (q54). The recall gain comes
+  from q46 and q48, which were seen while designing the mode.
+- The cap per document was predicted to fail. It failed more clearly than expected: relevant
+  chunks often come in groups from the same document. The parameter stays, off by default.
+- Still missed with `codes`: q08 (vocabulary: "slow" vs "latency"), q12, q50 (right document,
+  wrong section), q29, q31, q34 (second expected section missing), q33 (wide expected set),
+  q35 (stale runbook ahead of its changelog entry).
+- The best score of questions without an answer (0.75) equals the median score of answerable
+  questions (0.75): a plain similarity threshold cannot make the assistant abstain.
