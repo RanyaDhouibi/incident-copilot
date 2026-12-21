@@ -20,9 +20,11 @@ from copilot.services.ingestion import (
     IngestionReport,
     IngestionService,
 )
+from copilot.services.search import SearchService
 
 logger = logging.getLogger(__name__)
 DEFAULT_CORPUS = Path("data/corpus")
+PREVIEW_LENGTH = 150
 
 
 def ingest(session: Session, corpus_dir: Path) -> IngestionReport:
@@ -55,6 +57,17 @@ def print_report(report: IngestionReport) -> None:
     print(f"\n{len(report.outcomes)} documents: {summary}")
 
 
+def print_hits(session: Session, provider: EmbeddingProvider, args: argparse.Namespace) -> None:
+    hits = SearchService(session, provider).search(args.query, args.limit, args.service)
+    if not hits:
+        print("No result. Did you run `index` after `ingest`?")
+    for hit in hits:
+        preview = " ".join(hit.content.split())[:PREVIEW_LENGTH]
+        print(f"{hit.score:.3f}  {hit.heading_path}")
+        print(f"       {hit.source_path}")
+        print(f"       {preview}\n")
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="copilot")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -63,6 +76,11 @@ def build_parser() -> argparse.ArgumentParser:
     ingest_parser.add_argument("--corpus", type=Path, default=DEFAULT_CORPUS)
 
     commands.add_parser("index", help="Compute the embeddings of the chunks that have none")
+
+    search_parser = commands.add_parser("search", help="Find the chunks closest to a question")
+    search_parser.add_argument("query")
+    search_parser.add_argument("--limit", type=int, default=5)
+    search_parser.add_argument("--service")
     return parser
 
 
@@ -73,9 +91,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         with Session(get_engine()) as session:
             if args.command == "ingest":
                 print_report(ingest(session, args.corpus))
-            else:
+            elif args.command == "index":
                 count = index_chunks(session, get_embedding_provider())
                 print(f"{count} chunks embedded")
+            else:
+                print_hits(session, get_embedding_provider(), args)
     except (ValueError, OSError) as exc:
         logger.error("Command failed, no change was saved: %s", exc)
         return 1
