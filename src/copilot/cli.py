@@ -11,7 +11,8 @@ from copilot.core.config import get_settings
 from copilot.core.logging import setup_logging
 from copilot.db.session import dispose_engine, get_engine
 from copilot.evaluation.dataset import load_questions
-from copilot.evaluation.report import format_report, report_to_dict
+from copilot.evaluation.experiment import compare_variants
+from copilot.evaluation.report import format_comparison, format_report, report_to_dict
 from copilot.evaluation.runner import run_evaluation
 from copilot.providers.embeddings import EmbeddingProvider
 from copilot.providers.factory import get_embedding_provider
@@ -89,6 +90,13 @@ def evaluate(session: Session, provider: EmbeddingProvider, args: argparse.Names
         print(f"\nDetails saved in {args.output}")
 
 
+def run_experiment(session: Session, provider: EmbeddingProvider, args: argparse.Namespace) -> None:
+    """Compare the ways of building the embedded text. Nothing is saved in the database."""
+    questions = load_questions(args.questions)
+    reports = compare_variants(session, provider, questions, args.k)
+    print(format_comparison(reports))
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="copilot")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -107,6 +115,12 @@ def build_parser() -> argparse.ArgumentParser:
     eval_parser.add_argument("--questions", type=Path, default=DEFAULT_QUESTIONS)
     eval_parser.add_argument("--k", type=int, default=5)
     eval_parser.add_argument("--output", type=Path)
+
+    experiment_parser = commands.add_parser(
+        "experiment", help="Compare ways to build the text that is embedded"
+    )
+    experiment_parser.add_argument("--questions", type=Path, default=DEFAULT_QUESTIONS)
+    experiment_parser.add_argument("--k", type=int, default=5)
     return parser
 
 
@@ -122,8 +136,10 @@ def main(argv: Sequence[str] | None = None) -> int:
                 print(f"{count} chunks embedded")
             elif args.command == "search":
                 print_hits(session, get_embedding_provider(), args)
-            else:
+            elif args.command == "eval":
                 evaluate(session, get_embedding_provider(), args)
+            else:
+                run_experiment(session, get_embedding_provider(), args)
     except (ValueError, OSError) as exc:
         logger.error("Command failed, no change was saved: %s", exc)
         return 1

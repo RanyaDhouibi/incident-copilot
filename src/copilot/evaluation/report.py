@@ -114,3 +114,50 @@ def report_to_dict(report: EvalReport) -> dict[str, Any]:
         },
         "questions": questions,
     }
+
+
+BASELINE_VARIANT = "heading_and_content"
+
+
+def recall_by_question(report: EvalReport) -> dict[str, float]:
+    return {
+        result.question.id: result.score.recall
+        for result in answerable_results(report)
+        if result.score is not None
+    }
+
+
+def format_comparison(reports: dict[str, EvalReport]) -> str:
+    """Side-by-side scores of several variants, and the questions that changed."""
+    names = list(reports)
+    lines = [f"{'variant':<26}{'recall':>6}  {'precision':>9}  {'mrr':>5}  {'hit':>5}"]
+    for name, report in reports.items():
+        summary = overall_summary(report)
+        lines.append(
+            f"{name:<26}{summary.recall:>6.2f}  {summary.precision:>9.2f}  "
+            f"{summary.mrr:>5.2f}  {summary.hit_rate:>5.2f}"
+        )
+
+    per_category = {name: summary_by_category(report) for name, report in reports.items()}
+    lines += ["", "Recall by category"]
+    lines.append(f"{'category':<18}" + "".join(f"{name.split('_')[0]:>10}" for name in names))
+    for category in CATEGORIES:
+        if category in per_category[names[0]]:
+            values = "".join(f"{per_category[name][category].recall:>10.2f}" for name in names)
+            lines.append(f"{category:<18}{values}")
+
+    if BASELINE_VARIANT in reports:
+        base = recall_by_question(reports[BASELINE_VARIANT])
+        for name in names:
+            if name == BASELINE_VARIANT:
+                continue
+            current = recall_by_question(reports[name])
+            better = [question for question in base if current[question] > base[question]]
+            worse = [question for question in base if current[question] < base[question]]
+            lines += [
+                "",
+                f"{name} compared with {BASELINE_VARIANT}:",
+                f"  better: {', '.join(better) or 'none'}",
+                f"  worse:  {', '.join(worse) or 'none'}",
+            ]
+    return "\n".join(lines)

@@ -1,7 +1,7 @@
 from dataclasses import dataclass, field
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
 from copilot.db.models import Chunk, Document, DocumentVersion
@@ -67,6 +67,9 @@ class ChunkRepository:
 
         The score is the cosine similarity: 1 for identical directions, 0 for unrelated.
         """
+        # The HNSW index is approximate and the filters apply after its scan: without this,
+        # a filtered search can return fewer results than asked. Keep scanning until enough.
+        self.session.execute(text("SET LOCAL hnsw.iterative_scan = strict_order"))
         distance = Chunk.embedding.cosine_distance(query_vector)
         statement = (
             select(Chunk, Document.source_path, distance.label("distance"))
