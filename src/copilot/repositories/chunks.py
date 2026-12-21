@@ -4,7 +4,7 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from copilot.db.models import Chunk
+from copilot.db.models import Chunk, Document, DocumentVersion
 
 
 @dataclass(frozen=True)
@@ -15,6 +15,15 @@ class NewChunk:
     content: str
     position: int
     meta: dict[str, Any] = field(default_factory=dict)
+
+
+@dataclass(frozen=True)
+class SimilarChunk:
+    """A chunk found by vector search, with the document it comes from."""
+
+    chunk: Chunk
+    source_path: str
+    score: float
 
 
 class ChunkRepository:
@@ -39,3 +48,37 @@ class ChunkRepository:
     def list_by_version(self, version_id: int) -> list[Chunk]:
         statement = select(Chunk).where(Chunk.version_id == version_id).order_by(Chunk.position)
         return list(self.session.scalars(statement))
+
+    def list_unembedded(self, limit: int) -> list[Chunk]:
+        """Chunks of current versions that still have no embedding."""
+        statement = (
+            select(Chunk)
+            .join(DocumentVersion, Chunk.version_id == DocumentVersion.id)
+            .where(DocumentVersion.is_current.is_(True), Chunk.embedding.is_(None))
+            .order_by(Chunk.id)
+            .limit(limit)
+        )
+        return list(self.session.scalars(statement))
+
+    def search_similar(
+        self, query_vector: list[float], limit: int = 5, service: str | None = None
+    ) -> list[SimilarChunk]:
+        """The chunks closest to a vector, among current versions only.
+
+        The score is the cosine similarity: 1 for identical directions, 0 for unrelated.
+        """
+        distance = Chunk.embedding.cosine_distance(query_vector)
+        statement = (
+            select(Chunk, Document.source_path, distance.label("distance"))
+            .join(DocumentVersion, Chunk.version_id == DocumentVersion.id)
+            .join(Document, DocumentVersion.document_id == Document.id)
+            .where(DocumentVersion.is_current.is_(True), Chunk.embedding.is_not(None))
+            .order_by(distance)
+            .limit(limit)
+        )
+        if service is not None:
+            statement = statement.where(Chunk.meta.contains({"service": service}))
+        return [
+            SimilarChunk(chunk=chunk, source_path=source_path, score=1.0 - float(dist))
+            for chunk, source_path, dist in self.session.execute(statement)
+        ]
