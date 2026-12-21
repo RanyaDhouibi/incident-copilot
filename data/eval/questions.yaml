@@ -1,0 +1,276 @@
+questions:
+  # ---- symptom ----
+  - id: q01
+    category: symptom
+    question: "payments-api returns 5xx after the last deploy, what should I check?"
+    expected:
+      - source: runbooks/payments-api.md
+        section: "Symptom: elevated 5xx after a deploy > Diagnosis"
+  - id: q02
+    category: symptom
+    question: "Card payments started failing right after a release. How do I roll back?"
+    expected:
+      - source: runbooks/payments-api.md
+        section: "Symptom: elevated 5xx after a deploy > Mitigation"
+  - id: q03
+    category: symptom
+    question: "Customers cannot place orders and errors started after a deploy. How do I recover?"
+    expected:
+      - source: runbooks/orders-api.md
+        section: "Symptom: ORD-5101 database pool exhausted > Mitigation"
+  - id: q04
+    category: symptom
+    question: "The settlement queue keeps growing and nothing seems to be consumed"
+    expected:
+      - source: runbooks/payments-worker.md
+        section: "Symptom: queue backlog is growing > Diagnosis"
+  - id: q05
+    category: symptom
+    question: "Refunds are stuck in pending, what should I do?"
+    expected:
+      - source: runbooks/payments-worker.md
+        section: "Symptom: refunds stuck in PENDING > Mitigation"
+  - id: q06
+    category: symptom
+    question: "Users cannot log in after a signing key rotation, how do I fix it?"
+    expected:
+      - source: runbooks/auth-service.md
+        section: "Symptom: spike of 401 errors after a key rotation > Diagnosis"
+      - source: runbooks/auth-service.md
+        section: "Symptom: spike of 401 errors after a key rotation > Mitigation"
+  - id: q07
+    category: symptom
+    question: "New products do not show up in the catalog search"
+    expected:
+      - source: runbooks/search-service.md
+        section: "Symptom: stale search results (SRCH-2002 indexing lag) > Diagnosis"
+  - id: q08
+    category: symptom
+    question: "Catalog search has become very slow"
+    expected:
+      - source: runbooks/search-service.md
+        section: "Symptom: p95 latency above 800 ms > Diagnosis"
+  - id: q09
+    category: symptom
+    question: "Text messages are not being sent anymore"
+    expected:
+      - source: runbooks/notification-service.md
+        section: "Symptom: text messages failing (NTF-4502 TextBridge authentication) > Diagnosis"
+  - id: q10
+    category: symptom
+    question: "Payment pages are slow but there are no errors in the logs"
+    expected:
+      - source: runbooks/payments-api.md
+        section: "Symptom: high latency without errors > Diagnosis"
+
+  # ---- error_code ----
+  - id: q11
+    category: error_code
+    question: "What does PAY-5021 mean?"
+    expected:
+      - source: runbooks/payments-api.md
+        section: "Symptom: elevated 5xx after a deploy > Diagnosis"
+    note: "Seven chunks mention PAY-5021; only the runbook diagnosis is the gold answer."
+  - id: q12
+    category: error_code
+    question: "I see PAY-5034 in the logs"
+    expected:
+      - source: runbooks/payments-api.md
+        section: "Symptom: PAY-5034 Cardlink timeouts > Diagnosis"
+  - id: q13
+    category: error_code
+    question: "PWK-3110 keeps repeating in the logs"
+    expected:
+      - source: runbooks/payments-worker.md
+        section: "Symptom: queue backlog is growing > Diagnosis"
+  - id: q14
+    category: error_code
+    question: "Logins fail with AUTH-5003, how do I fix it?"
+    expected:
+      - source: runbooks/auth-service.md
+        section: "Symptom: login failures with AUTH-5003 (session store unavailable) > Mitigation"
+  - id: q15
+    category: error_code
+    question: "ORD-5102 errors on order creation"
+    expected:
+      - source: runbooks/orders-api.md
+        section: "Symptom: order creation fails with ORD-5102 (inventory lock timeout) > Diagnosis"
+  - id: q16
+    category: error_code
+    question: "NTF-4502 appears in the notification logs, what is the fix?"
+    expected:
+      - source: runbooks/notification-service.md
+        section: "Symptom: text messages failing (NTF-4502 TextBridge authentication) > Mitigation"
+  - id: q17
+    category: error_code
+    question: "PWK-3207 idempotency conflict on a refund"
+    expected:
+      - source: runbooks/payments-worker.md
+        section: "Symptom: refunds stuck in PENDING > Diagnosis"
+  - id: q18
+    category: error_code
+    question: "AUTH-4290 lockouts, can I unlock the accounts?"
+    expected:
+      - source: runbooks/auth-service.md
+        section: "Symptom: users locked out (AUTH-4290) > Mitigation"
+
+  # ---- alert ----
+  - id: q19
+    category: alert
+    question: "What does the alert PaymentsApiHighErrorRate mean?"
+    expected:
+      - source: alerts/alerts.yaml
+        section: "PaymentsApiHighErrorRate"
+  - id: q20
+    category: alert
+    question: "OrdersEventsConsumerLag is firing"
+    expected:
+      - source: alerts/alerts.yaml
+        section: "OrdersEventsConsumerLag"
+  - id: q21
+    category: alert
+    question: "SearchIndexingLag alert, what triggers it?"
+    expected:
+      - source: alerts/alerts.yaml
+        section: "SearchIndexingLag"
+  - id: q22
+    category: alert
+    question: "Which alert warns me that the nightly settlement did not complete?"
+    expected:
+      - source: alerts/alerts.yaml
+        section: "PaymentsSettlementLate"
+  - id: q23
+    category: alert
+    question: "AuthServiceUnknownKidSpike just paged me, what do I do?"
+    expected:
+      - source: alerts/alerts.yaml
+        section: "AuthServiceUnknownKidSpike"
+      - source: runbooks/auth-service.md
+        section: "Symptom: spike of 401 errors after a key rotation > Diagnosis"
+  - id: q24
+    category: alert
+    question: "NotificationBacklog fired, how do I reduce the backlog?"
+    expected:
+      - source: alerts/alerts.yaml
+        section: "NotificationBacklog"
+      - source: runbooks/notification-service.md
+        section: "Symptom: backlog in notify.outbound > Mitigation"
+
+  # ---- service_confusion ----
+  - id: q25
+    category: service_confusion
+    question: "The payments queue is backed up"
+    expected:
+      - source: runbooks/payments-worker.md
+        section: "Symptom: queue backlog is growing > Diagnosis"
+  - id: q26
+    category: service_confusion
+    question: "Customer card authorizations are timing out"
+    expected:
+      - source: runbooks/payments-api.md
+        section: "Symptom: PAY-5034 Cardlink timeouts > Diagnosis"
+  - id: q27
+    category: service_confusion
+    question: "The nightly settlement job did not finish, how do I resume it?"
+    expected:
+      - source: runbooks/payments-worker.md
+        section: "Symptom: nightly settlement not finished by 03:00 UTC > Mitigation"
+  - id: q28
+    category: service_confusion
+    question: "What does payments-worker do and how is it different from payments-api?"
+    expected:
+      - source: runbooks/payments-worker.md
+        section: "Overview"
+
+  # ---- similar_incident ----
+  - id: q29
+    category: similar_incident
+    question: "Has a database connection pool been exhausted before? What happened?"
+    expected:
+      - source: postmortems/PM-2026-031-payments-pool-exhaustion.md
+        section: "Summary"
+      - source: postmortems/PM-2026-033-orders-pool-exhaustion.md
+        section: "Summary"
+  - id: q30
+    category: similar_incident
+    question: "The autoscaler added pods during a flash sale and payments failed. Has this happened?"
+    expected:
+      - source: postmortems/PM-2026-031-payments-pool-exhaustion.md
+        section: "Root cause"
+  - id: q31
+    category: similar_incident
+    question: "Order creation failed after a release doubled the pool size. What was the cause?"
+    expected:
+      - source: postmortems/PM-2026-033-orders-pool-exhaustion.md
+        section: "Root cause"
+  - id: q32
+    category: similar_incident
+    question: "Has a malformed message already blocked the settlement queue?"
+    expected:
+      - source: postmortems/PM-2026-036-payments-poison-message.md
+        section: "Summary"
+
+  # ---- stale_doc: the runbook is outdated, the truth is elsewhere ----
+  - id: q33
+    category: stale_doc
+    question: "What is the email rate limit of our provider?"
+    expected:
+      - source: postmortems/PM-2026-022-notification-email-delay.md
+        section: "Root cause"
+      - source: changelog/CHANGELOG.md
+        section: "2026-06-04 notification-service v3.2.0"
+    note: "The runbook still says MailForge, 100 per second."
+  - id: q34
+    category: stale_doc
+    question: "How many database connections does each payments-api pod use?"
+    expected:
+      - source: changelog/CHANGELOG.md
+        section: "2026-11-18 payments-api v2.14.0"
+      - source: postmortems/PM-2026-031-payments-pool-exhaustion.md
+        section: "Action items"
+    note: "The runbook still says DB_POOL_MAX=50."
+  - id: q35
+    category: stale_doc
+    question: "How do I rebuild the search index?"
+    expected:
+      - source: postmortems/PM-2026-014-search-stale-results.md
+        section: "Resolution"
+      - source: changelog/CHANGELOG.md
+        section: "2026-03-12 search-service v5.0.0"
+    note: "The runbook still uses the removed command searchctl reindex."
+  - id: q36
+    category: stale_doc
+    question: "How do I purge the pricing cache?"
+    expected:
+      - source: changelog/CHANGELOG.md
+        section: "2026-11-18 payments-api v2.14.0"
+    note: "The runbook still uses the removed command payctl flush-cache."
+  - id: q37
+    category: stale_doc
+    question: "Which email provider does notification-service use now?"
+    expected:
+      - source: changelog/CHANGELOG.md
+        section: "2026-06-04 notification-service v3.2.0"
+  - id: q38
+    category: stale_doc
+    question: "What is the maximum number of payments-api pods the autoscaler can create?"
+    expected:
+      - source: changelog/CHANGELOG.md
+        section: "2026-11-18 payments-api v2.14.0"
+      - source: postmortems/PM-2026-031-payments-pool-exhaustion.md
+        section: "Action items"
+
+  # ---- no_answer ----
+  - id: q39
+    category: no_answer
+    question: "How do I fix slow recommendations?"
+    service: recommendation-service
+  - id: q40
+    category: no_answer
+    question: "The recommendation model has not been retrained for a week, what should I do?"
+  - id: q41
+    category: no_answer
+    question: "How do I restore a Kafka cluster from a backup?"
+  - id: q42
+    category: no_answer
+    question: "Who is on call for the data platform team next week?"
