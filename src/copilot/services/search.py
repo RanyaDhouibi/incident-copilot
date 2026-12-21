@@ -4,12 +4,13 @@ from typing import Any
 from sqlalchemy.orm import Session
 
 from copilot.providers.embeddings import EmbeddingProvider
+from copilot.rag.diversity import cap_per_document
 from copilot.rag.fusion import reciprocal_rank_fusion
 from copilot.rag.keywords import build_tsquery, extract_codes
 from copilot.repositories.chunks import ChunkRepository, SimilarChunk
 
 SEARCH_MODES = ("vector", "keyword", "hybrid", "codes")
-CANDIDATES = 20  # how many chunks each search contributes to a fusion
+CANDIDATES = 20  # how many chunks each search contributes to a fusion or a cap
 
 
 @dataclass(frozen=True)
@@ -36,22 +37,30 @@ class SearchService:
         service: str | None = None,
         mode: str = "vector",
         doc_type: str | None = None,
+        max_per_document: int | None = None,
     ) -> list[SearchHit]:
         if not query.strip():
             raise ValueError("the question must not be empty")
         if mode not in SEARCH_MODES:
             raise ValueError(f"unknown search mode: {mode}")
+        if max_per_document is not None and max_per_document < 1:
+            raise ValueError("the cap per document must be at least 1")
+        # With a cap, ask for more candidates: some will be dropped.
+        wanted = limit if max_per_document is None else max(limit, CANDIDATES)
         if mode == "keyword":
-            found = self.chunks.search_keywords(build_tsquery(query), limit, service, doc_type)
+            found = self.chunks.search_keywords(build_tsquery(query), wanted, service, doc_type)
         elif mode == "hybrid":
-            found = self.hybrid(query, limit, service, doc_type)
+            found = self.hybrid(query, wanted, service, doc_type)
         elif mode == "codes":
-            found = self.with_codes(query, limit, service, doc_type)
+            found = self.with_codes(query, wanted, service, doc_type)
         else:
             vector = self.provider.embed_query(query)
             found = self.chunks.search_similar(
-                vector, limit=limit, service=service, doc_type=doc_type
+                vector, limit=wanted, service=service, doc_type=doc_type
             )
+        if max_per_document is not None:
+            found = cap_per_document(found, lambda item: item.source_path, max_per_document)
+            found = found[:limit]
         return [
             SearchHit(
                 chunk_id=item.chunk.id,

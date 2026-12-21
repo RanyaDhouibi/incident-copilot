@@ -67,7 +67,12 @@ def print_report(report: IngestionReport) -> None:
 def print_hits(session: Session, provider: EmbeddingProvider, args: argparse.Namespace) -> None:
     service = SearchService(session, provider)
     hits = service.search(
-        args.query, args.limit, args.service, mode=args.mode, doc_type=args.doc_type
+        args.query,
+        args.limit,
+        args.service,
+        mode=args.mode,
+        doc_type=args.doc_type,
+        max_per_document=args.max_per_document,
     )
     if not hits:
         print("No result. Did you run `index` after `ingest`?")
@@ -83,7 +88,11 @@ def evaluate(session: Session, provider: EmbeddingProvider, args: argparse.Names
     service = SearchService(session, provider)
     questions = load_questions(args.questions)
     report = run_evaluation(
-        lambda text, limit: service.search(text, limit, mode=args.mode), questions, args.k
+        lambda text, limit: service.search(
+            text, limit, mode=args.mode, max_per_document=args.max_per_document
+        ),
+        questions,
+        args.k,
     )
     if not any(result.ranked for result in report.results):
         print("No result at all. Did you run `ingest` and `index`?")
@@ -123,11 +132,13 @@ def build_parser() -> argparse.ArgumentParser:
     search_parser.add_argument("--service")
     search_parser.add_argument("--doc-type")
     search_parser.add_argument("--mode", choices=SEARCH_MODES, default="vector")
+    search_parser.add_argument("--max-per-document", type=int, default=None)
 
     eval_parser = commands.add_parser("eval", help="Score the search on the evaluation questions")
     eval_parser.add_argument("--questions", type=Path, default=DEFAULT_QUESTIONS)
     eval_parser.add_argument("--k", type=int, default=5)
     eval_parser.add_argument("--mode", choices=SEARCH_MODES, default="vector")
+    eval_parser.add_argument("--max-per-document", type=int, default=None)
     eval_parser.add_argument("--output", type=Path)
 
     experiment_parser = commands.add_parser(
