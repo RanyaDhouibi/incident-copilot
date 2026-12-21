@@ -1,10 +1,11 @@
 from dataclasses import dataclass, field
 from typing import Any
 
-from sqlalchemy import select, text, update
+from sqlalchemy import func, literal_column, select, text, update
 from sqlalchemy.orm import Session
 
 from copilot.db.models import Chunk, Document, DocumentVersion
+from copilot.rag.freshness import Release
 
 
 @dataclass(frozen=True)
@@ -60,13 +61,73 @@ class ChunkRepository:
         )
         return list(self.session.scalars(statement))
 
+    def search_keywords(
+        self,
+        tsquery: str,
+        limit: int = 5,
+        service: str | None = None,
+        doc_type: str | None = None,
+    ) -> list[SimilarChunk]:
+        """The chunks that contain the words of a full text query, among current versions.
+
+        The title path is indexed with the content. The score is PostgreSQL's cover density
+        rank: it orders the results, but it cannot be compared with a cosine similarity.
+        """
+        if not tsquery:
+            return []
+        query = func.to_tsquery(literal_column("'english'"), tsquery)
+        rank = func.ts_rank_cd(Chunk.tsv, query)
+        statement = (
+            select(Chunk, Document.source_path, rank.label("rank"))
+            .join(DocumentVersion, Chunk.version_id == DocumentVersion.id)
+            .join(Document, DocumentVersion.document_id == Document.id)
+            .where(DocumentVersion.is_current.is_(True), Chunk.tsv.op("@@")(query))
+            .order_by(rank.desc(), Chunk.id)
+            .limit(limit)
+        )
+        if service is not None:
+            statement = statement.where(Chunk.meta.contains({"service": service}))
+        if doc_type is not None:
+            statement = statement.where(Chunk.meta.contains({"doc_type": doc_type}))
+        return [
+            SimilarChunk(chunk=chunk, source_path=source_path, score=float(score))
+            for chunk, source_path, score in self.session.execute(statement)
+        ]
+
+    def list_releases(self) -> list[Release]:
+        """The release changelog entries of the current versions, oldest first."""
+        statement = (
+            select(Chunk.meta)
+            .join(DocumentVersion, Chunk.version_id == DocumentVersion.id)
+            .where(
+                DocumentVersion.is_current.is_(True),
+                Chunk.meta.contains({"doc_type": "changelog"}),
+            )
+        )
+        needed = {"service", "version", "release_date"}
+        releases = [
+            Release(
+                service=meta["service"],
+                version=meta["version"],
+                release_date=meta["release_date"],
+            )
+            for meta in self.session.scalars(statement)
+            if needed <= meta.keys()
+        ]
+        return sorted(releases, key=lambda r: (r.release_date, r.service, r.version))
+
     def clear_embeddings(self) -> int:
         """Forget every stored embedding, so that they are all computed again."""
         statement = update(Chunk).where(Chunk.embedding.is_not(None)).values(embedding=None)
         return self.session.execute(statement).rowcount
 
     def search_similar(
-        self, query_vector: list[float], limit: int = 5, service: str | None = None
+        self,
+        query_vector: list[float],
+        limit: int = 5,
+        service: str | None = None,
+        tsquery: str | None = None,
+        doc_type: str | None = None,
     ) -> list[SimilarChunk]:
         """The chunks closest to a vector, among current versions only.
 
@@ -86,6 +147,12 @@ class ChunkRepository:
         )
         if service is not None:
             statement = statement.where(Chunk.meta.contains({"service": service}))
+        if doc_type is not None:
+            statement = statement.where(Chunk.meta.contains({"doc_type": doc_type}))
+        if tsquery:  # keep only the chunks that contain these words, still ranked by meaning
+            statement = statement.where(
+                Chunk.tsv.op("@@")(func.to_tsquery(literal_column("'english'"), tsquery))
+            )
         return [
             SimilarChunk(chunk=chunk, source_path=source_path, score=1.0 - float(dist))
             for chunk, source_path, dist in self.session.execute(statement)

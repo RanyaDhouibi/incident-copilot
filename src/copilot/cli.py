@@ -25,7 +25,7 @@ from copilot.services.ingestion import (
     IngestionReport,
     IngestionService,
 )
-from copilot.services.search import SearchService
+from copilot.services.search import DEFAULT_MODE, SEARCH_MODES, SearchService
 
 logger = logging.getLogger(__name__)
 DEFAULT_CORPUS = Path("data/corpus")
@@ -65,13 +65,23 @@ def print_report(report: IngestionReport) -> None:
 
 
 def print_hits(session: Session, provider: EmbeddingProvider, args: argparse.Namespace) -> None:
-    hits = SearchService(session, provider).search(args.query, args.limit, args.service)
+    service = SearchService(session, provider)
+    hits = service.search(
+        args.query,
+        args.limit,
+        args.service,
+        mode=args.mode,
+        doc_type=args.doc_type,
+        max_per_document=args.max_per_document,
+    )
     if not hits:
         print("No result. Did you run `index` after `ingest`?")
     for hit in hits:
         preview = " ".join(hit.content.split())[:PREVIEW_LENGTH]
         print(f"{hit.score:.3f}  {hit.heading_path}")
         print(f"       {hit.source_path}")
+        if hit.warning:
+            print(f"       ! {hit.warning}")
         print(f"       {preview}\n")
 
 
@@ -79,7 +89,13 @@ def evaluate(session: Session, provider: EmbeddingProvider, args: argparse.Names
     """Ask every evaluation question to the search and print the scores."""
     service = SearchService(session, provider)
     questions = load_questions(args.questions)
-    report = run_evaluation(lambda text, limit: service.search(text, limit), questions, args.k)
+    report = run_evaluation(
+        lambda text, limit: service.search(
+            text, limit, mode=args.mode, max_per_document=args.max_per_document
+        ),
+        questions,
+        args.k,
+    )
     if not any(result.ranked for result in report.results):
         print("No result at all. Did you run `ingest` and `index`?")
         return
@@ -116,10 +132,15 @@ def build_parser() -> argparse.ArgumentParser:
     search_parser.add_argument("query")
     search_parser.add_argument("--limit", type=int, default=5)
     search_parser.add_argument("--service")
+    search_parser.add_argument("--doc-type")
+    search_parser.add_argument("--mode", choices=SEARCH_MODES, default=DEFAULT_MODE)
+    search_parser.add_argument("--max-per-document", type=int, default=None)
 
     eval_parser = commands.add_parser("eval", help="Score the search on the evaluation questions")
     eval_parser.add_argument("--questions", type=Path, default=DEFAULT_QUESTIONS)
     eval_parser.add_argument("--k", type=int, default=5)
+    eval_parser.add_argument("--mode", choices=SEARCH_MODES, default=DEFAULT_MODE)
+    eval_parser.add_argument("--max-per-document", type=int, default=None)
     eval_parser.add_argument("--output", type=Path)
 
     experiment_parser = commands.add_parser(

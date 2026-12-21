@@ -21,3 +21,58 @@ Questions of the category `no_answer` have no expected chunk: the right behaviou
   hit rate 0.84 -> 0.95. Decision rule written before the experiment: recall +0.03 at least,
   MRR not down by more than 0.02, no category down by more than 0.10.
   The first baseline is kept in `results/baseline-v1-heading-only.json`.
+- Hybrid search (E5): RRF fusion of vector and keyword search was measured on 38 answerable
+  questions: recall 0.87 -> 0.80, rejected by the rule (recall must not drop by more than 0.02).
+  The keyword ranking of PostgreSQL ignores how rare a word is, so common words add noise.
+- q43-q48 (E5): six error code questions added before testing a code-aware search,
+  so that the idea is not judged only on the question that inspired it (q12).
+  The set now has 48 questions (44 answerable). Results on 48 questions are stored as
+  `results/<mode>-48q.json`; `baseline.json` and `hybrid.json` are the 42-question results.
+- q49-q54 (E5): six sealed error code questions, written before the code-aware search and
+  measured only once, with the finished search. Do not run `eval` to look at them before that.
+  Decision rule for adopting the code-aware search as default (54 questions): recall not lower
+  than `vector` by more than 0.01; error_code recall or MRR up by 0.05 or more; questions
+  without a code unchanged.
+
+## E5: search modes (k=5)
+
+Two question sets were used. The first one has 48 questions (44 answerable), the second one 54
+(50 answerable). Rows are comparable only within the same set.
+
+| Mode | Questions | Recall | Precision | MRR | Hit | Decision |
+|---|---|---|---|---|---|---|
+| vector | 48 | 0.84 | 0.20 | 0.62 | 0.91 | reference |
+| keyword | 48 | 0.65 | 0.15 | 0.47 | 0.70 | rejected by the rule |
+| hybrid (RRF) | 48 | 0.78 | 0.19 | 0.64 | 0.84 | rejected by the rule |
+| vector | 54 | 0.84 | 0.20 | 0.61 | 0.90 | reference |
+| codes | 54 | 0.88 | 0.20 | 0.65 | 0.94 | adopted by the rule |
+| codes, cap of 1 chunk per document | 54 | 0.58 | 0.14 | 0.56 | 0.66 | rejected by the rule |
+| codes, cap of 2 chunks per document | 54 | 0.83 | 0.20 | 0.64 | 0.88 | rejected by the rule |
+
+- `codes` boosts the chunks that contain an error code written in the question. Without a code, it
+  returns exactly the vector results (covered by an integration test). Questions q49 to q54 were
+  sealed and measured once, with the finished mode: the sealed set is now used up.
+- On the sealed questions `codes` did no harm and improved one rank (q54). The recall gain comes
+  from q46 and q48, which were seen while designing the mode.
+- The cap per document was predicted to fail. It failed more clearly than expected: relevant
+  chunks often come in groups from the same document. The parameter stays, off by default.
+- Still missed with `codes`: q08 (vocabulary: "slow" vs "latency"), q12, q50 (right document,
+  wrong section), q29, q31, q34 (second expected section missing), q33 (wide expected set),
+  q35 (stale runbook ahead of its changelog entry).
+- The best score of questions without an answer (0.75) equals the median score of answerable
+  questions (0.75): a plain similarity threshold cannot make the assistant abstain.
+
+## E5: freshness warnings
+
+A runbook chunk carries a warning when the changelog has entries of the same service dated after
+the runbook's `last_reviewed`. Nothing is hidden and the ranking does not change.
+
+- Prediction written before the measure: 3 runbooks flagged (payments-api, search-service,
+  notification-service). Measured: 5 of 6 (orders-api and payments-worker too, because real
+  changelog entries are newer than their review). auth-service is up to date.
+- The warning is a signal at document level: it says that newer changes exist, not that the
+  procedure is wrong. The generator (E7) will receive the newer entries to judge it.
+
+Since E5, `codes` is the default search mode of the service, the CLI and the API
+(`DEFAULT_MODE` in `services/search.py`). The result files of this directory were produced with
+an explicit `--mode`, except `baseline.json` (vector, before modes existed).

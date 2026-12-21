@@ -106,9 +106,11 @@ class Chunk(Base):
     position: Mapped[int] = mapped_column(Integer)
     # Rempli à partir de E3 : NULL tant que les embeddings ne sont pas calculés.
     embedding: Mapped[list[float] | None] = mapped_column(Vector(EMBEDDING_DIM))
-    # Colonne générée par PostgreSQL à partir de `content` (configuration anglaise).
+    # Colonne générée par PostgreSQL à partir du chemin de titres et de `content`
+    # (configuration anglaise).
     tsv: Mapped[str | None] = mapped_column(
-        TSVECTOR, Computed("to_tsvector('english', content)", persisted=True)
+        TSVECTOR,
+        Computed("to_tsvector('english', heading_path || ' ' || content)", persisted=True),
     )
     # "metadata" est un nom réservé par SQLAlchemy : l'attribut s'appelle `meta`.
     meta: Mapped[dict[str, Any]] = mapped_column(

@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 from copilot.api.deps import get_provider
 from copilot.db.session import get_db
 from copilot.providers.embeddings import EmbeddingProvider
-from copilot.services.search import SearchHit, SearchService
+from copilot.services.search import DEFAULT_MODE, SearchHit, SearchMode, SearchService
 
 router = APIRouter(tags=["search"])
 
@@ -18,6 +18,12 @@ class SearchRequest(BaseModel):
     query: Question = Field(description="The question, in natural language.")
     limit: int = Field(default=5, ge=1, le=20, description="Maximum number of results.")
     service: str | None = Field(default=None, description="Only keep chunks of this service.")
+    doc_type: str | None = Field(
+        default=None, description="Only keep chunks of this document type (runbook, postmortem...)."
+    )
+    mode: SearchMode = Field(
+        default=DEFAULT_MODE, description="Search strategy. The default was chosen by evaluation."
+    )
 
 
 class SearchResult(BaseModel):
@@ -25,10 +31,15 @@ class SearchResult(BaseModel):
     source_path: str
     heading_path: str
     content: str
-    score: float = Field(description="Cosine similarity: 1 is the closest possible.")
+    score: float = Field(
+        description="Relevance score; a cosine similarity in vector and codes modes."
+    )
     service: str | None
     doc_type: str | None
     last_reviewed: str | None
+    warning: str | None = Field(
+        default=None, description="Set when the changelog has newer entries."
+    )
 
 
 class SearchResponse(BaseModel):
@@ -47,6 +58,7 @@ def to_result(hit: SearchHit) -> SearchResult:
         service=meta.get("service"),
         doc_type=meta.get("doc_type"),
         last_reviewed=meta.get("last_reviewed"),
+        warning=hit.warning,
     )
 
 
@@ -56,5 +68,11 @@ def search(
     db: Session = Depends(get_db),
     provider: EmbeddingProvider = Depends(get_provider),
 ) -> SearchResponse:
-    hits = SearchService(db, provider).search(request.query, request.limit, request.service)
+    hits = SearchService(db, provider).search(
+        request.query,
+        request.limit,
+        request.service,
+        mode=request.mode,
+        doc_type=request.doc_type,
+    )
     return SearchResponse(query=request.query, results=[to_result(hit) for hit in hits])
