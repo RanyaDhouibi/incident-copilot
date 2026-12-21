@@ -93,7 +93,11 @@ class ChunkRepository:
         return self.session.execute(statement).rowcount
 
     def search_similar(
-        self, query_vector: list[float], limit: int = 5, service: str | None = None
+        self,
+        query_vector: list[float],
+        limit: int = 5,
+        service: str | None = None,
+        tsquery: str | None = None,
     ) -> list[SimilarChunk]:
         """The chunks closest to a vector, among current versions only.
 
@@ -113,6 +117,10 @@ class ChunkRepository:
         )
         if service is not None:
             statement = statement.where(Chunk.meta.contains({"service": service}))
+        if tsquery:  # keep only the chunks that contain these words, still ranked by meaning
+            statement = statement.where(
+                Chunk.tsv.op("@@")(func.to_tsquery(literal_column("'english'"), tsquery))
+            )
         return [
             SimilarChunk(chunk=chunk, source_path=source_path, score=1.0 - float(dist))
             for chunk, source_path, dist in self.session.execute(statement)

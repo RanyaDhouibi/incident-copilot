@@ -5,11 +5,11 @@ from sqlalchemy.orm import Session
 
 from copilot.providers.embeddings import EmbeddingProvider
 from copilot.rag.fusion import reciprocal_rank_fusion
-from copilot.rag.keywords import build_tsquery
+from copilot.rag.keywords import build_tsquery, extract_codes
 from copilot.repositories.chunks import ChunkRepository, SimilarChunk
 
-SEARCH_MODES = ("vector", "keyword", "hybrid")
-CANDIDATES = 20  # how many chunks each search contributes to the fusion
+SEARCH_MODES = ("vector", "keyword", "hybrid", "codes")
+CANDIDATES = 20  # how many chunks each search contributes to a fusion
 
 
 @dataclass(frozen=True)
@@ -40,6 +40,8 @@ class SearchService:
             found = self.chunks.search_keywords(build_tsquery(query), limit, service)
         elif mode == "hybrid":
             found = self.hybrid(query, limit, service)
+        elif mode == "codes":
+            found = self.with_codes(query, limit, service)
         else:
             vector = self.provider.embed_query(query)
             found = self.chunks.search_similar(vector, limit=limit, service=service)
@@ -56,7 +58,7 @@ class SearchService:
         ]
 
     def hybrid(self, query: str, limit: int, service: str | None) -> list[SimilarChunk]:
-        """Run both searches and merge their rankings. The score is the fusion score."""
+        """Both searches merged by rank. Measured in E5, not adopted. The score is the fusion."""
         pool = max(limit, CANDIDATES)
         vector = self.provider.embed_query(query)
         by_meaning = self.chunks.search_similar(vector, limit=pool, service=service)
@@ -71,3 +73,30 @@ class SearchService:
             ]
         )
         return [replace(by_id[chunk_id], score=score) for chunk_id, score in ranking[:limit]]
+
+    def with_codes(self, query: str, limit: int, service: str | None) -> list[SimilarChunk]:
+        """Vector search, with a boost for the chunks that contain an error code of the question.
+
+        Two rankings by meaning are merged: one over all the chunks, one over the chunks that
+        contain the code. Nothing is excluded. Without a code in the question, the result is
+        exactly the vector search. The score stays the cosine similarity; only the order changes.
+        """
+        vector = self.provider.embed_query(query)
+        codes = extract_codes(query)
+        if not codes:
+            return self.chunks.search_similar(vector, limit=limit, service=service)
+
+        pool = max(limit, CANDIDATES)
+        everywhere = self.chunks.search_similar(vector, limit=pool, service=service)
+        with_code = self.chunks.search_similar(
+            vector, limit=pool, service=service, tsquery=build_tsquery(" ".join(codes))
+        )
+        by_id = {item.chunk.id: item for item in with_code}
+        by_id.update({item.chunk.id: item for item in everywhere})
+        ranking = reciprocal_rank_fusion(
+            [
+                [item.chunk.id for item in everywhere],
+                [item.chunk.id for item in with_code],
+            ]
+        )
+        return [by_id[chunk_id] for chunk_id, _ in ranking[:limit]]

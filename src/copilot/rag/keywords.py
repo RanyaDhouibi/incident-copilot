@@ -15,3 +15,18 @@ def build_tsquery(text: str) -> str:
     for token in TOKEN.findall(text):
         words.setdefault(token.lower(), None)
     return " | ".join(f"'{word}'" for word in words)
+
+
+CODE = re.compile(r"\b[A-Z]{2,5}-\d{3,4}\b(?!-\d)", re.IGNORECASE)
+
+
+def extract_codes(text: str) -> list[str]:
+    """The error codes written in a text (PAY-5034, AUTH-4012...), upper-cased, without repeats.
+
+    The pattern is the one used to tag the chunks at ingestion. An incident id such as
+    PM-2026-031 is not a code: the lookahead refuses a hyphen followed by a digit.
+    """
+    codes: dict[str, None] = {}
+    for match in CODE.findall(text):
+        codes.setdefault(match.upper(), None)
+    return list(codes)
