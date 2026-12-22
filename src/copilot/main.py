@@ -4,7 +4,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
-from copilot.api.v1 import answer, feedback, health, incidents, search
+from copilot.api.v1 import answer, feedback, health, incidents, search, usage
 from copilot.core.config import get_settings
 from copilot.core.logging import setup_logging
 from copilot.db.session import dispose_engine
@@ -30,4 +30,5 @@ def create_app() -> FastAPI:
     app.include_router(answer.router, prefix="/api/v1")
     app.include_router(feedback.router, prefix="/api/v1")
     app.include_router(incidents.router, prefix="/api/v1")
+    app.include_router(usage.router, prefix="/api/v1")
     return app
