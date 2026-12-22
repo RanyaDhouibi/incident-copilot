@@ -19,6 +19,8 @@ class Settings(BaseSettings):
     # The reranker reads a question and a passage together. Cached like the embeddings.
     reranker_provider: Literal["fastembed", "fake"] = "fastembed"
     reranker_model: str = "Xenova/ms-marco-MiniLM-L-6-v2"
+    # The language model that writes answers. "mock" is scripted and needs nothing.
+    llm_provider: Literal["mock"] = "mock"
 
 
 @lru_cache
