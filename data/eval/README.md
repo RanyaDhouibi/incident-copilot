@@ -296,3 +296,52 @@ answer is not hidden.
 3. Share of answers with valid citations.
 4. Faithfulness of a sample, read by a person, then by an automatic judge compared with it.
 5. Share of answers that mention the stale warning when a source carries one.
+\n
+## E8 - API: answers, feedback, similar incidents, usage
+
+### Endpoints added
+
+| Endpoint | Role |
+|---|---|
+| `POST /api/v1/answer` | question in; answer, abstention, citation check, sources, tokens and `answer_id` out |
+| `POST /api/v1/answers/{answer_id}/feedback` | rating (1 or -1) and an optional comment; 404 for an unknown answer |
+| `POST /api/v1/similar-incidents` | past postmortems close to a description, one result per incident |
+| `GET /api/v1/usage?days=7` | answers, abstentions, verified answers, tokens, estimated cost, latency, feedback |
+
+Storage: the `queries`, `answers` and `feedback` tables created in E1 are used. One
+migration (`b7d2f4a6c8e1`) adds `reason`, `verified`, `model` and `best_score` to `answers`.
+**Run `alembic upgrade head` before starting the new version.**
+
+### Seen on the real corpus (real embeddings)
+
+Similar incidents, 3 sources of postmortems each:
+
+| Question | Closest incidents (score of the best passage) |
+|---|---|
+| Has a database connection pool been exhausted before? | PM-2026-033 (0.738), PM-2026-031 (0.716), PM-2026-014 (0.627) |
+| Has a malformed message already blocked the settlement queue? | PM-2026-036 (0.769), PM-2026-022 (0.674), PM-2026-031 (0.672) |
+| How do I bake sourdough bread? | PM-2026-027 (0.465), PM-2026-014 (0.402), PM-2026-033 (0.386) |
+
+Written before the run: PM-2026-031 and PM-2026-033 at the top for the first question (true,
+but in the other order than I wrote it), PM-2026-036 first for the second (true), and three
+incidents anyway for the third (true).
+
+Answer endpoint: the first request of a new process loads the embedding and reranking
+models, and measured between 3.6 s and 20 s. To be solved in E10 by loading them at start.
+
+### Limits
+
+- The language model is the scripted mock: the text of `/answer` is not a real answer. The
+  response says so in its `model` field.
+- The answer log keeps the text of the questions and answers in clear. Access control,
+  retention and protection of `/usage` and of the feedback endpoint are planned for E9.
+- The cost is computed when read, from the stored tokens and the current prices. A real
+  billing follow-up would store the price at the time of the call.
+- Several feedbacks may be sent for the same answer. There is no uniqueness constraint.
+- A failed write of the log fails the request (500).
+- Similar incidents always returns the closest ones, even when nothing is comparable. In the
+  3 queries above the real matches score 0.62 or more and the off-topic question 0.47 or
+  less. A threshold would have to be measured with a rule written before, not set on 3
+  examples, and the E6 threshold does not apply to these scores.
+- The grouping works on the 30 best chunks of the postmortems (36 exist).
+- The question "reranker by default?" from E6 is still open and needs a new sealed set.

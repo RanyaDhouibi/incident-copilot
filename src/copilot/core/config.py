@@ -21,6 +21,9 @@ class Settings(BaseSettings):
     reranker_model: str = "Xenova/ms-marco-MiniLM-L-6-v2"
     # The language model that writes answers. "mock" is scripted and needs nothing.
     llm_provider: Literal["mock"] = "mock"
+    # Prices in US dollars per million tokens. They stay 0 for the scripted mock.
+    llm_input_price_per_million: float = 0.0
+    llm_output_price_per_million: float = 0.0
 
 
 @lru_cache
