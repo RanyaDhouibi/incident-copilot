@@ -124,3 +124,19 @@ fusion over the same 20 candidates). Same four criteria as for the reranker alon
 than 0.05 of recall, evaluation under 60 s. This is the last variant tried on these 54 questions.
 If it passes, the sealed set is measured once for `codes` and for the blend; a blend more than
 0.05 of recall below `codes` there is not adopted.
+
+## E6: blend measured (54 questions, k=5), not adopted
+
+| Mode | Recall | Precision | MRR | Hit | Time |
+|---|---|---|---|---|---|
+| codes (reference) | 0.88 | 0.20 | 0.65 | 0.94 | - |
+| codes + reranker alone | 0.89 | 0.21 | 0.69 | 0.92 | 32 s |
+| codes + reranker, blended by rank | 0.87 | 0.20 | 0.68 | 0.92 | 32 s |
+
+Pre-registered rule: recall at least 0.90 (failed, 0.87), MRR at least 0.68 (passed, just),
+no category losing more than 0.05 of recall (failed: symptom -0.10), evaluation under 60 s
+(passed). Not adopted. This was the last variant tried on these 54 questions. The reranker stays
+optional (`--rerank`, `--blend`), off by default and not exposed in the API.
+
+The sealed set will be measured once at the end of E6 for `codes`, the reranker and the blend,
+for information only: it will not change what is adopted.
