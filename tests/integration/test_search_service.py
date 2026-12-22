@@ -2,8 +2,11 @@ import shutil
 from pathlib import Path
 
 import pytest
+from sqlalchemy import func, select
+from sqlalchemy import text as sql_text
 from sqlalchemy.orm import Session
 
+from copilot.db.models import Chunk, Document, DocumentVersion
 from copilot.providers.embeddings import FakeEmbeddingProvider
 from copilot.services.indexing import IndexingService
 from copilot.services.ingestion import IngestionService
@@ -59,11 +62,36 @@ def test_old_versions_are_never_returned(db_session: Session, tmp_path: Path) ->
     ingestion.ingest_corpus(corpus)  # version 2 becomes the current one
     indexing.index_missing()
 
+    new_chunks = db_session.execute(
+        select(Chunk.id, Chunk.embedding.is_not(None))
+        .join(DocumentVersion, Chunk.version_id == DocumentVersion.id)
+        .join(Document, DocumentVersion.document_id == Document.id)
+        .where(
+            Document.source_path == RUNBOOK,
+            DocumentVersion.is_current.is_(True),
+            Chunk.content.contains("up to 20 connections"),
+        )
+    ).all()
+    current_total = db_session.scalar(
+        select(func.count(Chunk.id))
+        .join(DocumentVersion, Chunk.version_id == DocumentVersion.id)
+        .where(DocumentVersion.is_current.is_(True), Chunk.embedding.is_not(None))
+    )
+    assert new_chunks, "version 2 has no current chunk with the new text"
+    assert all(embedded for _, embedded in new_chunks), "the new chunk has no embedding"
+
+    # This test is about versions, not about the index. The HNSW index is approximate: in about
+    # 7% of the full runs it missed 3 of 119 current chunks. Read exactly, without the index.
+    db_session.execute(sql_text("SET LOCAL enable_indexscan = off"))
     hits = SearchService(db_session, provider).search("extra pod open connections", limit=200)
 
     contents = " ".join(hit.content for hit in hits)
-    assert "up to 20 connections" in contents
-    assert "up to 50 connections" not in contents
+    state = (
+        f"new chunk (id, embedded): {new_chunks}; "
+        f"current embedded chunks: {current_total}; hits returned: {len(hits)}"
+    )
+    assert "up to 20 connections" in contents, state
+    assert "up to 50 connections" not in contents, state
 
 
 def test_a_chunk_without_an_embedding_is_never_returned(db_session: Session) -> None:
