@@ -420,3 +420,33 @@ What this result does not show:
 - The corpus is synthetic and small (15 files). The scan reads whole files as a stand-in for
   passages, and a real corpus may contain legitimate sentences such as "do not ignore the rules above".
 - Only `MockLLM` exists, so how a real model reacts to an injected passage is not measured.
+
+## E9b - HNSW index recall: method, prediction and rule (written before the measurement)
+
+Why: `test_old_versions_are_never_returned` found that the search with limit=200 returned 116 of
+119 current chunks in about 7% of the full test runs. The index is approximate. This measures how
+much it loses on the real corpus.
+
+Conditions: development database, real embedding provider of the settings, every question of
+`data/eval/questions.yaml` used as a query. The sealed set `sealed-e6.yaml` is not used.
+
+For each question, the search through the index (the normal path, with
+`hnsw.iterative_scan = strict_order`) is compared with an exact read of the same database
+(`enable_indexscan = off`). Three measures:
+
+- A. Overlap: share of the exact top `CANDIDATES` (the number of candidates given to the reranker)
+  that the index search also returns. Reported as mean and minimum over the questions.
+- B. Completeness: with limit=200, which is above the number of chunks, the index search should
+  return every current embedded chunk. Number of questions where it does not.
+- C. Lost expected chunk: among the answerable questions, number where the expected chunk is in
+  the exact top `CANDIDATES` but not in the index top `CANDIDATES`.
+
+Prediction: mean overlap 1.00, minimum overlap 1.00, B = 0 questions, C = 0 questions. I expect
+no loss in the development database, because it holds no entries left by rolled-back inserts. If
+there is a loss, the hypothesis of dead index entries from the test suite is wrong or incomplete.
+
+Decision rule: the index is kept as it is only if all of these hold: mean overlap >= 0.99,
+C = 0, and B is at most 1 question. If any fails, the index is not trusted at this size, a
+remedy is chosen after the measurement (for instance removing the index, since an exact read of
+about 120 chunks is cheap) and the measurement is repeated once after the change. The
+measurement is run once before any change.
