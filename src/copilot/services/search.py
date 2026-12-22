@@ -50,6 +50,7 @@ class SearchService:
         doc_type: str | None = None,
         max_per_document: int | None = None,
         rerank: bool = False,
+        blend: bool = False,
     ) -> list[SearchHit]:
         if not query.strip():
             raise ValueError("the question must not be empty")
@@ -59,6 +60,8 @@ class SearchService:
             raise ValueError("the cap per document must be at least 1")
         if rerank and self.reranker is None:
             raise ValueError("no reranker is configured")
+        if blend and not rerank:
+            raise ValueError("blend only makes sense together with rerank")
         # A cap or a reranking works on more candidates than the final answer.
         needs_pool = rerank or max_per_document is not None
         wanted = max(limit, CANDIDATES) if needs_pool else limit
@@ -87,10 +90,12 @@ class SearchService:
             for item in found
         ]
         if rerank:
-            hits = self.rerank_hits(query, hits)
+            hits = self.rerank_hits(query, hits, blend)
         return self.with_warnings(hits[:limit])
 
-    def rerank_hits(self, query: str, hits: list[SearchHit]) -> list[SearchHit]:
+    def rerank_hits(
+        self, query: str, hits: list[SearchHit], blend: bool = False
+    ) -> list[SearchHit]:
         """Order the candidates by what a cross-encoder thinks of each (question, chunk) pair.
 
         The retrieval score is kept; the reranker's score is added next to it.
@@ -99,7 +104,15 @@ class SearchService:
         passages = [embedding_text(hit.heading_path, hit.content, hit.meta) for hit in hits]
         scores = self.reranker.score(query, passages)
         ranked = sorted(zip(hits, scores, strict=True), key=lambda pair: -pair[1])
-        return [replace(hit, rerank_score=score) for hit, score in ranked]
+        reranked = [replace(hit, rerank_score=score) for hit, score in ranked]
+        if not blend:
+            return reranked
+        # Blend: the retrieval order and the reranker order vote, by rank.
+        ranking = reciprocal_rank_fusion(
+            [[hit.chunk_id for hit in hits], [hit.chunk_id for hit in reranked]]
+        )
+        by_id = {hit.chunk_id: hit for hit in reranked}
+        return [by_id[chunk_id] for chunk_id, _ in ranking]
 
     def with_warnings(self, hits: list[SearchHit]) -> list[SearchHit]:
         """Mark the runbook chunks that the changelog has overtaken. Order is unchanged."""

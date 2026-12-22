@@ -74,6 +74,7 @@ def print_hits(session: Session, provider: EmbeddingProvider, args: argparse.Nam
         doc_type=args.doc_type,
         max_per_document=args.max_per_document,
         rerank=args.rerank,
+        blend=args.blend,
     )
     if not hits:
         print("No result. Did you run `index` after `ingest`?")
@@ -92,7 +93,12 @@ def evaluate(session: Session, provider: EmbeddingProvider, args: argparse.Names
     questions = load_questions(args.questions)
     report = run_evaluation(
         lambda text, limit: service.search(
-            text, limit, mode=args.mode, max_per_document=args.max_per_document, rerank=args.rerank
+            text,
+            limit,
+            mode=args.mode,
+            max_per_document=args.max_per_document,
+            rerank=args.rerank,
+            blend=args.blend,
         ),
         questions,
         args.k,
@@ -137,6 +143,7 @@ def build_parser() -> argparse.ArgumentParser:
     search_parser.add_argument("--mode", choices=SEARCH_MODES, default=DEFAULT_MODE)
     search_parser.add_argument("--max-per-document", type=int, default=None)
     search_parser.add_argument("--rerank", action="store_true")
+    search_parser.add_argument("--blend", action="store_true")
 
     eval_parser = commands.add_parser("eval", help="Score the search on the evaluation questions")
     eval_parser.add_argument("--questions", type=Path, default=DEFAULT_QUESTIONS)
@@ -144,6 +151,7 @@ def build_parser() -> argparse.ArgumentParser:
     eval_parser.add_argument("--mode", choices=SEARCH_MODES, default=DEFAULT_MODE)
     eval_parser.add_argument("--max-per-document", type=int, default=None)
     eval_parser.add_argument("--rerank", action="store_true")
+    eval_parser.add_argument("--blend", action="store_true")
     eval_parser.add_argument("--output", type=Path)
 
     experiment_parser = commands.add_parser(

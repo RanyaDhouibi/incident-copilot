@@ -115,3 +115,12 @@ under 60 s (passed). Not adopted; the sealed set was not measured.
   over short technical chunks or several complementary sections.
 - Next: a fusion of the reranker ranking with the `codes` ranking (new rule written before the
   measure), and the use of reranker scores for abstention.
+
+## E6: blend decision rule (written before the measure)
+
+Variant: the retrieval order of `codes` and the reranker order vote by rank (reciprocal rank
+fusion over the same 20 candidates). Same four criteria as for the reranker alone, reference
+`codes` (recall 0.88, MRR 0.65): recall at least 0.90, MRR at least 0.68, no category losing more
+than 0.05 of recall, evaluation under 60 s. This is the last variant tried on these 54 questions.
+If it passes, the sealed set is measured once for `codes` and for the blend; a blend more than
+0.05 of recall below `codes` there is not adopted.
