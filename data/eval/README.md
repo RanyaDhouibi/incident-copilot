@@ -157,3 +157,13 @@ Best score returned per question, reranker (cross-encoder logit) against cosine 
   contain the answer.
 - The threshold is read on the data that measures it, hence optimistic. It will be checked on
   the sealed questions q68 and q69, and is not frozen.
+
+## E6: service boost decision rule (written before the measure)
+
+Mode `entities` = `codes` + a vote for the chunks of the one service named in the question
+(none if two services are named or if a service filter is given). Reference `codes`
+(recall 0.88, MRR 0.65). The subset is the development questions that name exactly one service.
+Adopted as default only if: (1) the subset has at least 6 questions, (2) global recall is not
+more than 0.01 below `codes`, (3) the MRR of the subset gains at least 0.05, (4) no category
+loses more than 0.05 of recall, (5) questions with no code and no named service give exactly the
+`codes` results (integration test). Prediction: modest gain, 40% chance to pass (3).

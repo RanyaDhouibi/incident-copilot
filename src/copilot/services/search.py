@@ -7,12 +7,13 @@ from copilot.providers.embeddings import EmbeddingProvider
 from copilot.providers.rerankers import Reranker
 from copilot.rag.diversity import cap_per_document
 from copilot.rag.embedding_text import embedding_text
+from copilot.rag.entities import extract_services
 from copilot.rag.freshness import stale_warning
 from copilot.rag.fusion import reciprocal_rank_fusion
 from copilot.rag.keywords import build_tsquery, extract_codes
 from copilot.repositories.chunks import ChunkRepository, SimilarChunk
 
-SearchMode = Literal["vector", "keyword", "hybrid", "codes"]
+SearchMode = Literal["vector", "keyword", "hybrid", "codes", "entities"]
 SEARCH_MODES = get_args(SearchMode)
 # Chosen by the pre-registered rule of E5 (see data/eval/README.md).
 DEFAULT_MODE: SearchMode = "codes"
@@ -71,6 +72,8 @@ class SearchService:
             found = self.hybrid(query, wanted, service, doc_type)
         elif mode == "codes":
             found = self.with_codes(query, wanted, service, doc_type)
+        elif mode == "entities":
+            found = self.with_entities(query, wanted, service, doc_type)
         else:
             vector = self.provider.embed_query(query)
             found = self.chunks.search_similar(
@@ -145,6 +148,46 @@ class SearchService:
             ]
         )
         return [replace(by_id[chunk_id], score=score) for chunk_id, score in ranking[:limit]]
+
+    def with_entities(
+        self, query: str, limit: int, service: str | None, doc_type: str | None = None
+    ) -> list[SimilarChunk]:
+        """Like `with_codes`, and also favour the chunks of the one service the question names.
+
+        A question that names two services, or that already has a service filter, gets no
+        service boost. Without a code or a service, this is exactly the vector search.
+        """
+        vector = self.provider.embed_query(query)
+        codes = extract_codes(query)
+        named = [] if service is not None else extract_services(query, self.chunks.list_services())
+        if not codes and len(named) != 1:
+            return self.chunks.search_similar(
+                vector, limit=limit, service=service, doc_type=doc_type
+            )
+
+        pool = max(limit, CANDIDATES)
+        rankings = [
+            self.chunks.search_similar(vector, limit=pool, service=service, doc_type=doc_type)
+        ]
+        if codes:
+            rankings.append(
+                self.chunks.search_similar(
+                    vector,
+                    limit=pool,
+                    service=service,
+                    tsquery=build_tsquery(" ".join(codes)),
+                    doc_type=doc_type,
+                )
+            )
+        if len(named) == 1:
+            rankings.append(
+                self.chunks.search_similar(vector, limit=pool, service=named[0], doc_type=doc_type)
+            )
+        by_id: dict[int, SimilarChunk] = {}
+        for found in reversed(rankings):
+            by_id.update({item.chunk.id: item for item in found})
+        ranking = reciprocal_rank_fusion([[item.chunk.id for item in r] for r in rankings])
+        return [by_id[chunk_id] for chunk_id, _ in ranking[:limit]]
 
     def with_codes(
         self, query: str, limit: int, service: str | None, doc_type: str | None = None

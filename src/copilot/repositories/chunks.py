@@ -116,6 +116,16 @@ class ChunkRepository:
         ]
         return sorted(releases, key=lambda r: (r.release_date, r.service, r.version))
 
+    def list_services(self) -> list[str]:
+        """The services named in the metadata of the current chunks."""
+        service = Chunk.meta["service"].astext
+        statement = (
+            select(service)
+            .join(DocumentVersion, Chunk.version_id == DocumentVersion.id)
+            .where(DocumentVersion.is_current.is_(True), service.is_not(None))
+        )
+        return sorted(set(self.session.scalars(statement)))
+
     def clear_embeddings(self) -> int:
         """Forget every stored embedding, so that they are all computed again."""
         statement = update(Chunk).where(Chunk.embedding.is_not(None)).values(embedding=None)
