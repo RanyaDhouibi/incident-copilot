@@ -1,0 +1,536 @@
+{
+  "k": 5,
+  "overall": {
+    "questions": 13,
+    "recall": 0.8846153846153846,
+    "precision": 0.26153846153846155,
+    "mrr": 0.617948717948718,
+    "hit_rate": 0.9230769230769231
+  },
+  "by_category": {
+    "symptom": {
+      "questions": 2,
+      "recall": 1.0,
+      "precision": 0.4,
+      "mrr": 0.75,
+      "hit_rate": 1.0
+    },
+    "error_code": {
+      "questions": 2,
+      "recall": 0.5,
+      "precision": 0.1,
+      "mrr": 0.5,
+      "hit_rate": 0.5
+    },
+    "alert": {
+      "questions": 2,
+      "recall": 1.0,
+      "precision": 0.30000000000000004,
+      "mrr": 1.0,
+      "hit_rate": 1.0
+    },
+    "service_confusion": {
+      "questions": 3,
+      "recall": 1.0,
+      "precision": 0.20000000000000004,
+      "mrr": 0.75,
+      "hit_rate": 1.0
+    },
+    "stale_doc": {
+      "questions": 2,
+      "recall": 0.75,
+      "precision": 0.30000000000000004,
+      "mrr": 0.35,
+      "hit_rate": 1.0
+    },
+    "similar_incident": {
+      "questions": 2,
+      "recall": 1.0,
+      "precision": 0.30000000000000004,
+      "mrr": 0.29166666666666663,
+      "hit_rate": 1.0
+    }
+  },
+  "questions": [
+    {
+      "id": "q55",
+      "category": "symptom",
+      "question": "Nobody can log in and the Redis cluster for sessions does not answer, how do I recover?",
+      "top_score": 0.753099821600313,
+      "first_rank": 2,
+      "recall": 1.0,
+      "precision": 0.4,
+      "reciprocal_rank": 0.5,
+      "returned": [
+        [
+          "alerts/alerts.yaml",
+          "Alerts > AuthSessionStoreDown"
+        ],
+        [
+          "runbooks/auth-service.md",
+          "Runbook: auth-service > Symptom: login failures with AUTH-5003 (session store unavailable) > Mitigation"
+        ],
+        [
+          "runbooks/auth-service.md",
+          "Runbook: auth-service > Overview"
+        ],
+        [
+          "runbooks/auth-service.md",
+          "Runbook: auth-service > Symptom: login failures with AUTH-5003 (session store unavailable) > Diagnosis"
+        ],
+        [
+          "postmortems/PM-2026-027-auth-key-rotation.md",
+          "Postmortem PM-2026-027: login failures after a signing key rotation > Resolution"
+        ]
+      ]
+    },
+    {
+      "id": "q56",
+      "category": "symptom",
+      "question": "Heap usage on the search cluster stays high, what should I do?",
+      "top_score": 0.756441377295297,
+      "first_rank": 1,
+      "recall": 1.0,
+      "precision": 0.4,
+      "reciprocal_rank": 1.0,
+      "returned": [
+        [
+          "runbooks/search-service.md",
+          "Runbook: search-service > Symptom: p95 latency above 800 ms > Mitigation"
+        ],
+        [
+          "runbooks/search-service.md",
+          "Runbook: search-service > Symptom: p95 latency above 800 ms > Diagnosis"
+        ],
+        [
+          "alerts/alerts.yaml",
+          "Alerts > SearchLatencyP95High"
+        ],
+        [
+          "postmortems/PM-2026-014-search-stale-results.md",
+          "Postmortem PM-2026-014: stale search results after node replacement > Action items"
+        ],
+        [
+          "runbooks/search-service.md",
+          "Runbook: search-service > Dashboards and logs"
+        ]
+      ]
+    },
+    {
+      "id": "q57",
+      "category": "service_confusion",
+      "question": "When do I declare SEV1 for card payment failures?",
+      "top_score": 0.7605304944673331,
+      "first_rank": 1,
+      "recall": 1.0,
+      "precision": 0.2,
+      "reciprocal_rank": 1.0,
+      "returned": [
+        [
+          "runbooks/payments-api.md",
+          "Runbook: payments-api > Escalation"
+        ],
+        [
+          "alerts/alerts.yaml",
+          "Alerts > PaymentsApiCardlinkLatency"
+        ],
+        [
+          "runbooks/payments-worker.md",
+          "Runbook: payments-worker > Escalation"
+        ],
+        [
+          "alerts/alerts.yaml",
+          "Alerts > PaymentsSettlementLate"
+        ],
+        [
+          "alerts/alerts.yaml",
+          "Alerts > PaymentsApiHighErrorRate"
+        ]
+      ]
+    },
+    {
+      "id": "q58",
+      "category": "service_confusion",
+      "question": "The settlement queue is still growing 20 minutes after mitigation, who do I page?",
+      "top_score": 0.7544838190078735,
+      "first_rank": 4,
+      "recall": 1.0,
+      "precision": 0.2,
+      "reciprocal_rank": 0.25,
+      "returned": [
+        [
+          "runbooks/payments-worker.md",
+          "Runbook: payments-worker > Symptom: queue backlog is growing > Mitigation"
+        ],
+        [
+          "runbooks/payments-worker.md",
+          "Runbook: payments-worker > Symptom: nightly settlement not finished by 03:00 UTC > Mitigation"
+        ],
+        [
+          "alerts/alerts.yaml",
+          "Alerts > PaymentsWorkerQueueBacklog"
+        ],
+        [
+          "runbooks/payments-worker.md",
+          "Runbook: payments-worker > Escalation"
+        ],
+        [
+          "postmortems/PM-2026-036-payments-poison-message.md",
+          "Postmortem PM-2026-036: payments-worker blocked by a poison message > Summary"
+        ]
+      ]
+    },
+    {
+      "id": "q59",
+      "category": "service_confusion",
+      "question": "Which Grafana dashboard and incident channel should I use for a catalog search incident?",
+      "top_score": 0.7927921312350914,
+      "first_rank": 1,
+      "recall": 1.0,
+      "precision": 0.2,
+      "reciprocal_rank": 1.0,
+      "returned": [
+        [
+          "runbooks/search-service.md",
+          "Runbook: search-service > Dashboards and logs"
+        ],
+        [
+          "runbooks/auth-service.md",
+          "Runbook: auth-service > Dashboards and logs"
+        ],
+        [
+          "runbooks/notification-service.md",
+          "Runbook: notification-service > Dashboards and logs"
+        ],
+        [
+          "runbooks/orders-api.md",
+          "Runbook: orders-api > Dashboards and logs"
+        ],
+        [
+          "runbooks/payments-worker.md",
+          "Runbook: payments-worker > Dashboards and logs"
+        ]
+      ]
+    },
+    {
+      "id": "q60",
+      "category": "alert",
+      "question": "Which alert fires when the email provider answers with HTTP 429?",
+      "top_score": 0.742996127248272,
+      "first_rank": 1,
+      "recall": 1.0,
+      "precision": 0.4,
+      "reciprocal_rank": 1.0,
+      "returned": [
+        [
+          "alerts/alerts.yaml",
+          "Alerts > NotificationEmailRateLimited"
+        ],
+        [
+          "postmortems/PM-2026-022-notification-email-delay.md",
+          "Postmortem PM-2026-022: delayed emails after the provider switch > Timeline (UTC)"
+        ],
+        [
+          "runbooks/notification-service.md",
+          "Runbook: notification-service > Symptom: emails delayed or not delivered (NTF-4031) > Diagnosis"
+        ],
+        [
+          "runbooks/notification-service.md",
+          "Runbook: notification-service > Symptom: emails delayed or not delivered (NTF-4031) > Mitigation"
+        ],
+        [
+          "postmortems/PM-2026-022-notification-email-delay.md",
+          "Postmortem PM-2026-022: delayed emails after the provider switch > Action items"
+        ]
+      ]
+    },
+    {
+      "id": "q61",
+      "category": "alert",
+      "question": "An alert says the Redis cluster for sessions is not answering, how severe is it?",
+      "top_score": 0.8146227598190308,
+      "first_rank": 1,
+      "recall": 1.0,
+      "precision": 0.2,
+      "reciprocal_rank": 1.0,
+      "returned": [
+        [
+          "alerts/alerts.yaml",
+          "Alerts > AuthSessionStoreDown"
+        ],
+        [
+          "runbooks/auth-service.md",
+          "Runbook: auth-service > Symptom: login failures with AUTH-5003 (session store unavailable) > Mitigation"
+        ],
+        [
+          "runbooks/auth-service.md",
+          "Runbook: auth-service > Overview"
+        ],
+        [
+          "runbooks/auth-service.md",
+          "Runbook: auth-service > Symptom: login failures with AUTH-5003 (session store unavailable) > Diagnosis"
+        ],
+        [
+          "alerts/alerts.yaml",
+          "Alerts > SearchLatencyP95High"
+        ]
+      ]
+    },
+    {
+      "id": "q62",
+      "category": "similar_incident",
+      "question": "Has a key rotation ever logged users out? For how long?",
+      "top_score": 0.7644697427749634,
+      "first_rank": 4,
+      "recall": 1.0,
+      "precision": 0.4,
+      "reciprocal_rank": 0.25,
+      "returned": [
+        [
+          "runbooks/auth-service.md",
+          "Runbook: auth-service > Symptom: spike of 401 errors after a key rotation > Mitigation"
+        ],
+        [
+          "postmortems/PM-2026-027-auth-key-rotation.md",
+          "Postmortem PM-2026-027: login failures after a signing key rotation > Root cause"
+        ],
+        [
+          "changelog/CHANGELOG.md",
+          "Release changelog > 2026-08-20 auth-service v4.2.0"
+        ],
+        [
+          "postmortems/PM-2026-027-auth-key-rotation.md",
+          "Postmortem PM-2026-027: login failures after a signing key rotation > Impact"
+        ],
+        [
+          "postmortems/PM-2026-027-auth-key-rotation.md",
+          "Postmortem PM-2026-027: login failures after a signing key rotation > Summary"
+        ]
+      ]
+    },
+    {
+      "id": "q63",
+      "category": "similar_incident",
+      "question": "Did a provider change ever delay our emails?",
+      "top_score": 0.7657367447457771,
+      "first_rank": 3,
+      "recall": 1.0,
+      "precision": 0.2,
+      "reciprocal_rank": 0.3333333333333333,
+      "returned": [
+        [
+          "postmortems/PM-2026-022-notification-email-delay.md",
+          "Postmortem PM-2026-022: delayed emails after the provider switch > Impact"
+        ],
+        [
+          "postmortems/PM-2026-022-notification-email-delay.md",
+          "Postmortem PM-2026-022: delayed emails after the provider switch > Root cause"
+        ],
+        [
+          "postmortems/PM-2026-022-notification-email-delay.md",
+          "Postmortem PM-2026-022: delayed emails after the provider switch > Summary"
+        ],
+        [
+          "postmortems/PM-2026-022-notification-email-delay.md",
+          "Postmortem PM-2026-022: delayed emails after the provider switch > Resolution"
+        ],
+        [
+          "alerts/alerts.yaml",
+          "Alerts > NotificationEmailRateLimited"
+        ]
+      ]
+    },
+    {
+      "id": "q64",
+      "category": "stale_doc",
+      "question": "Which index does the catalog search use now?",
+      "top_score": 0.7614960954790055,
+      "first_rank": 2,
+      "recall": 1.0,
+      "precision": 0.4,
+      "reciprocal_rank": 0.5,
+      "returned": [
+        [
+          "runbooks/search-service.md",
+          "Runbook: search-service > Overview"
+        ],
+        [
+          "changelog/CHANGELOG.md",
+          "Release changelog > 2026-03-12 search-service v5.0.0"
+        ],
+        [
+          "postmortems/PM-2026-014-search-stale-results.md",
+          "Postmortem PM-2026-014: stale search results after node replacement > Timeline (UTC)"
+        ],
+        [
+          "postmortems/PM-2026-014-search-stale-results.md",
+          "Postmortem PM-2026-014: stale search results after node replacement > Resolution"
+        ],
+        [
+          "runbooks/search-service.md",
+          "Runbook: search-service > Symptom: stale search results (SRCH-2002 indexing lag) > Mitigation"
+        ]
+      ]
+    },
+    {
+      "id": "q65",
+      "category": "stale_doc",
+      "question": "How many failed attempts before a message goes to the dead-letter queue?",
+      "top_score": 0.6929218769073486,
+      "first_rank": 5,
+      "recall": 0.5,
+      "precision": 0.2,
+      "reciprocal_rank": 0.2,
+      "returned": [
+        [
+          "runbooks/payments-worker.md",
+          "Runbook: payments-worker > Symptom: queue backlog is growing > Mitigation"
+        ],
+        [
+          "postmortems/PM-2026-036-payments-poison-message.md",
+          "Postmortem PM-2026-036: payments-worker blocked by a poison message > Timeline (UTC)"
+        ],
+        [
+          "postmortems/PM-2026-027-auth-key-rotation.md",
+          "Postmortem PM-2026-027: login failures after a signing key rotation > Summary"
+        ],
+        [
+          "postmortems/PM-2026-022-notification-email-delay.md",
+          "Postmortem PM-2026-022: delayed emails after the provider switch > Timeline (UTC)"
+        ],
+        [
+          "postmortems/PM-2026-036-payments-poison-message.md",
+          "Postmortem PM-2026-036: payments-worker blocked by a poison message > Action items"
+        ]
+      ]
+    },
+    {
+      "id": "q66",
+      "category": "error_code",
+      "question": "What share of requests failed with AUTH-4012 during the key rotation incident?",
+      "top_score": 0.7791546087701272,
+      "first_rank": 1,
+      "recall": 1.0,
+      "precision": 0.2,
+      "reciprocal_rank": 1.0,
+      "returned": [
+        [
+          "postmortems/PM-2026-027-auth-key-rotation.md",
+          "Postmortem PM-2026-027: login failures after a signing key rotation > Impact"
+        ],
+        [
+          "runbooks/auth-service.md",
+          "Runbook: auth-service > Symptom: spike of 401 errors after a key rotation > Diagnosis"
+        ],
+        [
+          "postmortems/PM-2026-027-auth-key-rotation.md",
+          "Postmortem PM-2026-027: login failures after a signing key rotation > Timeline (UTC)"
+        ],
+        [
+          "postmortems/PM-2026-027-auth-key-rotation.md",
+          "Postmortem PM-2026-027: login failures after a signing key rotation > Summary"
+        ],
+        [
+          "alerts/alerts.yaml",
+          "Alerts > AuthServiceUnknownKidSpike"
+        ]
+      ]
+    },
+    {
+      "id": "q67",
+      "category": "error_code",
+      "question": "Why did the SRCH-2002 indexing lag get so bad after the node replacement?",
+      "top_score": 0.7972082737436025,
+      "first_rank": null,
+      "recall": 0.0,
+      "precision": 0.0,
+      "reciprocal_rank": 0.0,
+      "returned": [
+        [
+          "postmortems/PM-2026-014-search-stale-results.md",
+          "Postmortem PM-2026-014: stale search results after node replacement > Impact"
+        ],
+        [
+          "runbooks/search-service.md",
+          "Runbook: search-service > Symptom: stale search results (SRCH-2002 indexing lag) > Diagnosis"
+        ],
+        [
+          "postmortems/PM-2026-014-search-stale-results.md",
+          "Postmortem PM-2026-014: stale search results after node replacement > Timeline (UTC)"
+        ],
+        [
+          "runbooks/search-service.md",
+          "Runbook: search-service > Symptom: stale search results (SRCH-2002 indexing lag) > Mitigation"
+        ],
+        [
+          "alerts/alerts.yaml",
+          "Alerts > SearchIndexingLag"
+        ]
+      ]
+    },
+    {
+      "id": "q68",
+      "category": "no_answer",
+      "question": "What is the maximum payload size accepted by the notification API?",
+      "top_score": 0.7246964953930259,
+      "first_rank": null,
+      "recall": null,
+      "precision": null,
+      "reciprocal_rank": null,
+      "returned": [
+        [
+          "alerts/alerts.yaml",
+          "Alerts > NotificationEmailRateLimited"
+        ],
+        [
+          "alerts/alerts.yaml",
+          "Alerts > NotificationBacklog"
+        ],
+        [
+          "postmortems/PM-2026-031-payments-pool-exhaustion.md",
+          "Postmortem PM-2026-031: payments-api database pool exhausted during a flash sale > Root cause"
+        ],
+        [
+          "alerts/alerts.yaml",
+          "Alerts > OrdersApiDbPoolSaturation"
+        ],
+        [
+          "postmortems/PM-2026-031-payments-pool-exhaustion.md",
+          "Postmortem PM-2026-031: payments-api database pool exhausted during a flash sale > Resolution"
+        ]
+      ]
+    },
+    {
+      "id": "q69",
+      "category": "no_answer",
+      "question": "How do I rotate the TLS certificates of the API gateway?",
+      "top_score": 0.6403424739837646,
+      "first_rank": null,
+      "recall": null,
+      "precision": null,
+      "reciprocal_rank": null,
+      "returned": [
+        [
+          "runbooks/auth-service.md",
+          "Runbook: auth-service > Overview"
+        ],
+        [
+          "runbooks/auth-service.md",
+          "Runbook: auth-service > Symptom: spike of 401 errors after a key rotation > Mitigation"
+        ],
+        [
+          "runbooks/auth-service.md",
+          "Runbook: auth-service > Symptom: spike of 401 errors after a key rotation > Diagnosis"
+        ],
+        [
+          "changelog/CHANGELOG.md",
+          "Release changelog > 2026-08-20 auth-service v4.2.0"
+        ],
+        [
+          "runbooks/orders-api.md",
+          "Runbook: orders-api > Symptom: order creation fails with ORD-5102 (inventory lock timeout) > Mitigation"
+        ]
+      ]
+    }
+  ]
+}

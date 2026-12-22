@@ -6,6 +6,7 @@ from copilot.providers.embeddings import (
     FakeEmbeddingProvider,
     FastEmbedProvider,
 )
+from copilot.providers.rerankers import FakeReranker, FastEmbedReranker, Reranker
 
 
 @lru_cache
@@ -15,3 +16,12 @@ def get_embedding_provider() -> EmbeddingProvider:
     if settings.embedding_provider == "fake":
         return FakeEmbeddingProvider()
     return FastEmbedProvider(settings.embedding_model, settings.embedding_cache_dir)
+
+
+@lru_cache
+def get_reranker() -> Reranker:
+    """The reranker chosen in the settings. Its model is loaded on first use, not here."""
+    settings = get_settings()
+    if settings.reranker_provider == "fake":
+        return FakeReranker()
+    return FastEmbedReranker(settings.reranker_model, settings.embedding_cache_dir)

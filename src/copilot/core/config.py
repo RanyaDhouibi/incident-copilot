@@ -16,6 +16,9 @@ class Settings(BaseSettings):
     embedding_provider: Literal["fastembed", "fake"] = "fastembed"
     embedding_model: str = "BAAI/bge-small-en-v1.5"
     embedding_cache_dir: str = "~/.cache/fastembed"
+    # The reranker reads a question and a passage together. Cached like the embeddings.
+    reranker_provider: Literal["fastembed", "fake"] = "fastembed"
+    reranker_model: str = "Xenova/ms-marco-MiniLM-L-6-v2"
 
 
 @lru_cache

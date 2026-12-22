@@ -15,7 +15,7 @@ from copilot.evaluation.experiment import compare_variants
 from copilot.evaluation.report import format_comparison, format_report, report_to_dict
 from copilot.evaluation.runner import run_evaluation
 from copilot.providers.embeddings import EmbeddingProvider
-from copilot.providers.factory import get_embedding_provider
+from copilot.providers.factory import get_embedding_provider, get_reranker
 from copilot.services.indexing import IndexingService
 from copilot.services.ingestion import (
     NEW,
@@ -65,7 +65,7 @@ def print_report(report: IngestionReport) -> None:
 
 
 def print_hits(session: Session, provider: EmbeddingProvider, args: argparse.Namespace) -> None:
-    service = SearchService(session, provider)
+    service = SearchService(session, provider, get_reranker())
     hits = service.search(
         args.query,
         args.limit,
@@ -73,6 +73,8 @@ def print_hits(session: Session, provider: EmbeddingProvider, args: argparse.Nam
         mode=args.mode,
         doc_type=args.doc_type,
         max_per_document=args.max_per_document,
+        rerank=args.rerank,
+        blend=args.blend,
     )
     if not hits:
         print("No result. Did you run `index` after `ingest`?")
@@ -87,11 +89,16 @@ def print_hits(session: Session, provider: EmbeddingProvider, args: argparse.Nam
 
 def evaluate(session: Session, provider: EmbeddingProvider, args: argparse.Namespace) -> None:
     """Ask every evaluation question to the search and print the scores."""
-    service = SearchService(session, provider)
+    service = SearchService(session, provider, get_reranker())
     questions = load_questions(args.questions)
     report = run_evaluation(
         lambda text, limit: service.search(
-            text, limit, mode=args.mode, max_per_document=args.max_per_document
+            text,
+            limit,
+            mode=args.mode,
+            max_per_document=args.max_per_document,
+            rerank=args.rerank,
+            blend=args.blend,
         ),
         questions,
         args.k,
@@ -135,12 +142,16 @@ def build_parser() -> argparse.ArgumentParser:
     search_parser.add_argument("--doc-type")
     search_parser.add_argument("--mode", choices=SEARCH_MODES, default=DEFAULT_MODE)
     search_parser.add_argument("--max-per-document", type=int, default=None)
+    search_parser.add_argument("--rerank", action="store_true")
+    search_parser.add_argument("--blend", action="store_true")
 
     eval_parser = commands.add_parser("eval", help="Score the search on the evaluation questions")
     eval_parser.add_argument("--questions", type=Path, default=DEFAULT_QUESTIONS)
     eval_parser.add_argument("--k", type=int, default=5)
     eval_parser.add_argument("--mode", choices=SEARCH_MODES, default=DEFAULT_MODE)
     eval_parser.add_argument("--max-per-document", type=int, default=None)
+    eval_parser.add_argument("--rerank", action="store_true")
+    eval_parser.add_argument("--blend", action="store_true")
     eval_parser.add_argument("--output", type=Path)
 
     experiment_parser = commands.add_parser(

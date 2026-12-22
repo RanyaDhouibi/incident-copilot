@@ -76,3 +76,162 @@ the runbook's `last_reviewed`. Nothing is hidden and the ranking does not change
 Since E5, `codes` is the default search mode of the service, the CLI and the API
 (`DEFAULT_MODE` in `services/search.py`). The result files of this directory were produced with
 an explicit `--mode`, except `baseline.json` (vector, before modes existed).
+
+## E6: sealed questions
+
+`sealed-e6.yaml` holds 15 questions (13 answerable, 2 without an answer) written before any
+reranking code, from the chunk list of the corpus. They are not part of `questions.yaml`, so
+`eval` never reads them by default. They are measured once, with the finished E6 pipeline, and
+never used to tune it. Annotation rule: same as for `questions.yaml`; a symptom question expects
+Diagnosis and Mitigation, as q06 does.
+
+## E6: reranking decision rule (written before the measure)
+
+Reference: mode `codes` on `questions.yaml` (54 questions, k=5): recall 0.88, MRR 0.65.
+The reranker reads 20 candidates and keeps 5. It becomes the default only if, on `questions.yaml`:
+1. recall is at least 0.90;
+2. MRR is at least 0.68;
+3. no category loses more than 0.05 of recall;
+4. the whole evaluation takes less than 60 seconds.
+Then the sealed set is measured once: if recall is more than 0.05 below `codes`, the gain is
+judged unreliable and the reranker is not adopted.
+
+## E6: reranking measured (54 questions, k=5), not adopted
+
+| Mode | Recall | Precision | MRR | Hit | Time |
+|---|---|---|---|---|---|
+| codes (reference) | 0.88 | 0.20 | 0.65 | 0.94 | - |
+| codes + cross-encoder (20 candidates, Xenova/ms-marco-MiniLM-L-6-v2) | 0.89 | 0.21 | 0.69 | 0.92 | 32 s |
+
+Pre-registered rule: recall at least 0.90 (failed, 0.89), MRR at least 0.68 (passed), no category
+losing more than 0.05 of recall (failed: symptom -0.15, alert -0.08, stale_doc -0.08), evaluation
+under 60 s (passed). Not adopted; the sealed set was not measured.
+
+- The reranker fixed the "right document, wrong section" misses it was meant for: error_code
+  recall 0.90 to 1.00 (q12, q50), similar_incident 0.75 to 1.00 (q29, q31), service_confusion
+  MRR 0.52 to 0.71.
+- It lost symptom questions whose answer is a group of sections (q06, q07), stale_doc (q37, q34)
+  and one alert (q23). Hypothesis: a model trained on web passages prefers one precise passage
+  over short technical chunks or several complementary sections.
+- Next: a fusion of the reranker ranking with the `codes` ranking (new rule written before the
+  measure), and the use of reranker scores for abstention.
+
+## E6: blend decision rule (written before the measure)
+
+Variant: the retrieval order of `codes` and the reranker order vote by rank (reciprocal rank
+fusion over the same 20 candidates). Same four criteria as for the reranker alone, reference
+`codes` (recall 0.88, MRR 0.65): recall at least 0.90, MRR at least 0.68, no category losing more
+than 0.05 of recall, evaluation under 60 s. This is the last variant tried on these 54 questions.
+If it passes, the sealed set is measured once for `codes` and for the blend; a blend more than
+0.05 of recall below `codes` there is not adopted.
+
+## E6: blend measured (54 questions, k=5), not adopted
+
+| Mode | Recall | Precision | MRR | Hit | Time |
+|---|---|---|---|---|---|
+| codes (reference) | 0.88 | 0.20 | 0.65 | 0.94 | - |
+| codes + reranker alone | 0.89 | 0.21 | 0.69 | 0.92 | 32 s |
+| codes + reranker, blended by rank | 0.87 | 0.20 | 0.68 | 0.92 | 32 s |
+
+Pre-registered rule: recall at least 0.90 (failed, 0.87), MRR at least 0.68 (passed, just),
+no category losing more than 0.05 of recall (failed: symptom -0.10), evaluation under 60 s
+(passed). Not adopted. This was the last variant tried on these 54 questions. The reranker stays
+optional (`--rerank`, `--blend`), off by default and not exposed in the API.
+
+The sealed set will be measured once at the end of E6 for `codes`, the reranker and the blend,
+for information only: it will not change what is adopted.
+
+## E6: scores for abstention (54 questions, 4 without an answer)
+
+Best score returned per question, reranker (cross-encoder logit) against cosine similarity.
+
+| | Without an answer (q39, q40, q41, q42) | With an answer (50) |
+|---|---|---|
+| Reranker | -1.42, +6.59, -7.79, -1.50 | min -5.31, median 5.07, max 8.29 |
+| Cosine | 0.753, 0.754, 0.580, 0.617 | min 0.65, median 0.75, max 0.84 |
+
+- Reranker threshold at -1: 3 of 4 questions without an answer are caught, 3 of 50 answerable
+  questions are lost. Cosine: catching 2 of 4 already loses 5 to 10 of 50, catching 4 of 4 loses 30.
+- q40 scores +6.59: the alert RecommendationModelStale matches the topic, but the corpus has no
+  procedure. A relevance score cannot see that; the generator must say that the context does not
+  contain the answer.
+- The threshold is read on the data that measures it, hence optimistic. It will be checked on
+  the sealed questions q68 and q69, and is not frozen.
+
+## E6: service boost decision rule (written before the measure)
+
+Mode `entities` = `codes` + a vote for the chunks of the one service named in the question
+(none if two services are named or if a service filter is given). Reference `codes`
+(recall 0.88, MRR 0.65). The subset is the development questions that name exactly one service.
+Adopted as default only if: (1) the subset has at least 6 questions, (2) global recall is not
+more than 0.01 below `codes`, (3) the MRR of the subset gains at least 0.05, (4) no category
+loses more than 0.05 of recall, (5) questions with no code and no named service give exactly the
+`codes` results (integration test). Prediction: modest gain, 40% chance to pass (3).
+
+## E6 - entities mode, sealed measurement, abstention check
+
+### Entities mode (dev set, 54 questions)
+
+Decision rule, written before the measurement: adopt `entities` only if the subset of
+questions naming exactly one service has N >= 6, global recall is not more than 0.01 below
+`codes`, the subset MRR gains at least 0.05, no category loses more than 0.05 of recall,
+and questions with neither a code nor a service rank exactly like `codes`.
+
+Result: N = 5 (q01, q34, q37, q38, q51). Not a single one of the 54 questions changed
+recall or rank. Subset MRR 0.667 -> 0.667, subset recall 0.900 -> 0.900.
+Verdict: **not adopted**. `codes` stays the default. On this corpus the semantic ranking
+already brings back the chunks of a service named in the question, so the extra vote moves
+nothing. The mode stays in the code as an optional, documented mode (to be reviewed during
+the E10 clean-up).
+
+### Sealed set (sealed-e6.yaml), measured once, for information only
+
+15 questions written before any E6 experiment (13 answerable, 2 without answer).
+Declared in advance: the result does not change what is adopted.
+
+| k=5, 13 answerable | Recall | MRR | Hit |
+|---|---|---|---|
+| codes | 0.65 | 0.60 | 0.77 |
+| reranker alone | 0.88 | 0.78 | 0.92 |
+| blend (reranker + codes by RRF) | 0.88 | 0.62 | 0.92 |
+
+Reading, with the limits of 13 questions (one question is worth about 0.04 of recall,
+categories have 2 or 3 questions and are not interpreted):
+
+- The reranker improves 5 questions (q58, q60, q62, q64, q65) and degrades none in recall.
+  Two questions lose one rank (q55, q63). Sign test: p about 0.06, suggestive, not proof.
+- `codes` drops from 0.88 (dev) to 0.65 (sealed) while the reranker is stable (0.89 -> 0.88).
+  Either the sealed set is harder, or `codes` was tuned on the dev misses. Not decidable here.
+- The blend adds nothing over the reranker (MRR 0.62 against 0.78), which confirms its
+  rejection on the dev set.
+- q67 fails with every variant.
+
+Consequence: the default stays `codes` (decision rule applied as written). The question
+"reranker by default or not?" is **open**. It will be settled on a new sealed set of at
+least 15 questions, written before looking at any result. The current sealed set has now
+been seen and can no longer serve as a test set.
+
+### Abstention check (reranker top score, threshold -1)
+
+| Question | Reranker top score | Detected |
+|---|---|---|
+| q68 (no answer) | -6.11 | yes |
+| q69 (no answer) | -0.26 | no |
+| 13 sealed answerable | min 3.76 | none lost |
+
+Dev + sealed together: 4 of 6 no-answer questions detected, 3 of 63 answerable questions
+lost. The threshold was not moved to catch q69 (it would no longer be an independent
+measure). Cases like q40 (an alert matches the topic but no procedure exists) cannot be
+caught by a score and are left to the generator instruction in E7. Cosine similarity
+stays useless for this purpose.
+
+### E6 decisions
+
+| Item | Decision |
+|---|---|
+| `codes` mode | default (unchanged) |
+| Reranker | optional, off by default, CLI only (`--rerank`), default question open |
+| Blend | rejected |
+| `entities` mode | optional, off, not adopted |
+| Query rewriting | abandoned for E6, to revisit with an LLM in E7 |
+| Abstention | E7: reranker score gate + generator instruction |
