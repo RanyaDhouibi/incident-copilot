@@ -450,3 +450,32 @@ C = 0, and B is at most 1 question. If any fails, the index is not trusted at th
 remedy is chosen after the measurement (for instance removing the index, since an exact read of
 about 120 chunks is cheap) and the measurement is repeated once after the change. The
 measurement is run once before any change.
+
+## E9b - HNSW index recall: measured result
+
+Command: `python -m copilot.cli index-recall`, run once on the development database. The method,
+the prediction and the rule have not changed since commit c91daaf.
+
+| Measure | Predicted | Measured |
+| --- | --- | --- |
+| A. Mean overlap (top 20) | 1.0000 | 1.0000 |
+| A. Minimum overlap | 1.0000 | 1.0000 |
+| B. Questions missing some chunks | 0 | 0 |
+| C. Expected chunks lost | 0 | 0 |
+
+119 current embedded chunks, 54 questions. Predictions right: 4 of 4.
+
+Rule: mean overlap at least 0.99, at most 0 lost, at most 1 question missing some chunks.
+**Verdict: KEEP.** The index is kept as it is and the application is not changed.
+
+What this result does not show:
+
+- It is one run on one index. The HNSW graph is built with some randomness, so an index that is
+  rebuilt may behave differently.
+- The 54 questions were used to develop the search, so they are not independent of it.
+- The test suite lost 3 of 119 chunks in about 7% of its full runs, and this measurement lost none.
+  This fits the idea that the loss comes from entries left in the index by rolled-back inserts,
+  which the development database does not have. That idea is a hypothesis, not a result.
+- A case that is not measured: after `index --rebuild`, which clears the embeddings and computes
+  them again, the old index entries stay in the index until they are cleaned up. Measure again
+  after a rebuild, and after the corpus grows.
