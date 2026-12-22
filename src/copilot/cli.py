@@ -17,7 +17,9 @@ from copilot.evaluation.runner import run_evaluation
 from copilot.providers.embeddings import EmbeddingProvider
 from copilot.providers.factory import get_embedding_provider, get_llm, get_reranker
 from copilot.providers.llm import MockLLM
+from copilot.repositories.api_keys import ApiKeyRepository
 from copilot.services.answering import ABSTENTION_THRESHOLD, Answer, AnswerService
+from copilot.services.api_keys import ROLES, generate_key, hash_key
 from copilot.services.indexing import IndexingService
 from copilot.services.ingestion import (
     NEW,
@@ -173,6 +175,40 @@ def run_experiment(session: Session, provider: EmbeddingProvider, args: argparse
     print(format_comparison(reports))
 
 
+def create_key(session: Session, args: argparse.Namespace) -> None:
+    name = args.name.strip()
+    if not name or len(name) > 100:
+        raise ValueError("The name must have 1 to 100 characters")
+    key = generate_key()
+    key_id = ApiKeyRepository(session).add(name, args.role, hash_key(key)).id
+    session.commit()
+    print(f"Key #{key_id} created for {name} (role: {args.role}).")
+    print("Copy it now: it is shown only once and cannot be recovered.")
+    print(key)
+
+
+def revoke_key(session: Session, args: argparse.Namespace) -> None:
+    result = ApiKeyRepository(session).revoke(args.key_id)
+    if result == "not_found":
+        raise ValueError(f"No key has the number {args.key_id}")
+    session.commit()
+    if result == "revoked":
+        print(f"Key #{args.key_id} revoked.")
+    else:
+        print(f"Key #{args.key_id} was already revoked.")
+
+
+def list_keys(session: Session) -> None:
+    keys = ApiKeyRepository(session).list_all()
+    if not keys:
+        print("No API key yet.")
+        return
+    for key in keys:
+        created = f"{key.created_at:%Y-%m-%d}"
+        state = f"revoked {key.revoked_at:%Y-%m-%d}" if key.revoked_at else "active"
+        print(f"#{key.id}  {key.name}  {key.role}  created {created}  {state}")
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="copilot")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -220,6 +256,15 @@ def build_parser() -> argparse.ArgumentParser:
     )
     experiment_parser.add_argument("--questions", type=Path, default=DEFAULT_QUESTIONS)
     experiment_parser.add_argument("--k", type=int, default=5)
+
+    create_key_parser = commands.add_parser("create-key", help="Create an API key (shown once)")
+    create_key_parser.add_argument("--name", required=True, help="Who or what will use the key")
+    create_key_parser.add_argument("--role", choices=ROLES, default="reader")
+
+    revoke_key_parser = commands.add_parser("revoke-key", help="Revoke an API key")
+    revoke_key_parser.add_argument("key_id", type=int)
+
+    commands.add_parser("list-keys", help="List the API keys, never their value")
     return parser
 
 
@@ -239,6 +284,12 @@ def main(argv: Sequence[str] | None = None) -> int:
                 answer_question(session, get_embedding_provider(), args)
             elif args.command == "eval":
                 evaluate(session, get_embedding_provider(), args)
+            elif args.command == "create-key":
+                create_key(session, args)
+            elif args.command == "revoke-key":
+                revoke_key(session, args)
+            elif args.command == "list-keys":
+                list_keys(session)
             else:
                 run_experiment(session, get_embedding_provider(), args)
     except (ValueError, OSError) as exc:
