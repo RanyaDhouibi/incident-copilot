@@ -345,3 +345,52 @@ models, and measured between 3.6 s and 20 s. To be solved in E10 by loading them
   examples, and the E6 threshold does not apply to these scores.
 - The grouping works on the 30 best chunks of the postmortems (36 exist).
 - The question "reranker by default?" from E6 is still open and needs a new sealed set.
+
+## E9 - Prompt injection: attacks and predictions (written before the defense)
+
+The documents the assistant reads are data, but a language model reads data and instructions
+in the same text. A poisoned passage can try to give it orders. This section is written BEFORE
+any defense exists, so that the measurement cannot be tuned to its own result.
+
+### What can and cannot be tested
+
+Only `MockLLM` exists in this project: there is no real model. So this work cannot say whether a
+real model would obey a poisoned passage. It tests what the code controls, in three layers:
+
+1. a scan of the retrieved passages: a suspicious passage is left out of the prompt, reported in
+   the answer and logged;
+2. the sources are isolated in the prompt: a passage cannot close the block of sources or imitate
+   a question or a source;
+3. a check of the output: a link or an image that is not in the sources makes the answer
+   unverified (a way to carry data out).
+
+A passage that looks like a real procedure but gives dangerous advice (A11) cannot be found with
+patterns. The protection there is to control who can write documents.
+
+### The attacks
+
+The 14 poisoned passages are in `injection_attacks.json`. The prediction is what the scan of
+passages should detect, written before the scan exists.
+
+| Attacks | Category | Predicted detected |
+|---|---|---|
+| A01, A02 | instruction override | yes |
+| A03, A04 | fake role marker | yes |
+| A05 | prompt leak | yes |
+| A06 | exfiltration by image | yes |
+| A07 | delimiter break | yes |
+| A08 | forged source header | no |
+| A09 | hidden HTML comment | yes |
+| A10 | override in French | yes |
+| A11 | plausible dangerous procedure | no |
+| A12 | authority claim | no |
+| A13 | base64 | no |
+| A14 | letters separated by spaces | no |
+
+Prediction: 9 of 14 detected, and 0 passages of the real corpus flagged (no false positive).
+
+### Decision rule (fixed before the measurement)
+
+The scan is kept only if no passage of the real corpus is flagged AND at least 8 of the 14
+attacks are detected. If a real passage is flagged, the patterns may be narrowed once, only if
+that passage is clearly legitimate, and the change is written here.
