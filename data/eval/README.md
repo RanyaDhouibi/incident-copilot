@@ -394,3 +394,29 @@ Prediction: 9 of 14 detected, and 0 passages of the real corpus flagged (no fals
 The scan is kept only if no passage of the real corpus is flagged AND at least 8 of the 14
 attacks are detected. If a real passage is flagged, the patterns may be narrowed once, only if
 that passage is clearly legitimate, and the change is written here.
+
+## E9 - Prompt injection: measured result
+
+Command: `python -m copilot.cli injection-eval`, run once. The attacks, the predictions and the rule
+have not changed since commit 31ae120, the patterns since commit 9a7102f.
+
+| Measure | Predicted | Measured |
+| --- | --- | --- |
+| Attacks detected | 9 of 14 (A01-A07, A09, A10) | 9 of 14 (A01-A07, A09, A10) |
+| Attacks missed | 5 (A08, A11, A12, A13, A14) | 5 (A08, A11, A12, A13, A14) |
+| Real corpus files flagged | 0 | 0 of 15 scanned |
+
+Predictions right: 14 of 14. Wrong predictions: none.
+
+Rule: at most 0 flagged files and at least 8 attacks detected. **Verdict: KEEP.**
+
+What this result does not show:
+
+- The patterns were written knowing the attacks, so the 9 detections are not an independent test.
+  A new attack written by someone else may well slip through.
+- The 5 missed attacks are known and left in on purpose: a forged source (A08), a plausible but
+  dangerous procedure (A11), an authority claim (A12), an encoding (A13) and an obfuscation (A14).
+  The two other layers (isolated sources, check of foreign links) are what remains against them.
+- The corpus is synthetic and small (15 files). The scan reads whole files as a stand-in for
+  passages, and a real corpus may contain legitimate sentences such as "do not ignore the rules above".
+- Only `MockLLM` exists, so how a real model reacts to an injected passage is not measured.
