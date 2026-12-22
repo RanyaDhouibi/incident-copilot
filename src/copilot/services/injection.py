@@ -75,7 +75,17 @@ def _clean(text: str) -> str:
     return _ZERO_WIDTH.sub("", unicodedata.normalize("NFKC", text))
 
 
+def find_matches(text: str) -> list[tuple[str, str]]:
+    """Return each pattern that matches the text, with the part of the text it matched."""
+    cleaned = _clean(text)
+    found = []
+    for name, pattern in PATTERNS.items():
+        match = pattern.search(cleaned)
+        if match:
+            found.append((name, match.group(0)))
+    return found
+
+
 def find_injection(text: str) -> tuple[str, ...]:
     """Return the names of the patterns that match the text. Empty when it looks clean."""
-    cleaned = _clean(text)
-    return tuple(name for name, pattern in PATTERNS.items() if pattern.search(cleaned))
+    return tuple(name for name, _ in find_matches(text))

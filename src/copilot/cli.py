@@ -12,6 +12,8 @@ from copilot.core.logging import setup_logging
 from copilot.db.session import dispose_engine, get_engine
 from copilot.evaluation.dataset import load_questions
 from copilot.evaluation.experiment import compare_variants
+from copilot.evaluation.injection import evaluate_attacks, scan_corpus
+from copilot.evaluation.injection import format_report as format_injection_report
 from copilot.evaluation.report import format_comparison, format_report, report_to_dict
 from copilot.evaluation.runner import run_evaluation
 from copilot.providers.embeddings import EmbeddingProvider
@@ -216,6 +218,15 @@ def list_keys(session: Session) -> None:
         print(f"#{key.id}  {key.name}  {key.role}  created {created}  {state}")
 
 
+DEFAULT_ATTACKS = Path("data/eval/injection_attacks.json")
+
+
+def injection_eval(args: argparse.Namespace) -> None:
+    results = evaluate_attacks(args.attacks)
+    scanned, flags = scan_corpus(args.corpus)
+    print(format_injection_report(results, scanned, flags))
+
+
 def purge_logs(session: Session, args: argparse.Namespace) -> None:
     report = apply_retention(session, args.days, dry_run=args.dry_run)
     session.commit()
@@ -291,6 +302,12 @@ def build_parser() -> argparse.ArgumentParser:
     purge_parser.add_argument(
         "--dry-run", action="store_true", help="Only count what would be deleted"
     )
+
+    injection_parser = commands.add_parser(
+        "injection-eval", help="Measure the scan of passages on the poisoned passages"
+    )
+    injection_parser.add_argument("--attacks", type=Path, default=DEFAULT_ATTACKS)
+    injection_parser.add_argument("--corpus", type=Path, default=DEFAULT_CORPUS)
     return parser
 
 
@@ -318,6 +335,8 @@ def main(argv: Sequence[str] | None = None) -> int:
                 list_keys(session)
             elif args.command == "purge-logs":
                 purge_logs(session, args)
+            elif args.command == "injection-eval":
+                injection_eval(args)
             else:
                 run_experiment(session, get_embedding_provider(), args)
     except (ValueError, OSError) as exc:
