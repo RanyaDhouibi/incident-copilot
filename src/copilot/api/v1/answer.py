@@ -49,10 +49,19 @@ class AnswerSource(BaseModel):
     )
 
 
+class ExcludedPassage(BaseModel):
+    source_path: str
+    heading_path: str
+    reasons: list[str] = Field(description="The patterns that flagged the passage.")
+
+
 class CitationReport(BaseModel):
     cited: list[int]
     invalid: list[int] = Field(description="Cited numbers that match no source.")
     uncited_statements: list[str] = Field(description="Claims that carry no citation.")
+    foreign_links: list[str] = Field(
+        default_factory=list, description="Links of the answer that are in no source."
+    )
 
 
 class Usage(BaseModel):
@@ -71,6 +80,10 @@ class AnswerResponse(BaseModel):
     model: str = Field(description="The language model that wrote the text ('mock' is scripted).")
     best_score: float | None = Field(description="Best reranker score; null without any candidate.")
     sources: list[AnswerSource] = Field(description="Also returned on an abstention.")
+    excluded_sources: list[ExcludedPassage] = Field(
+        default_factory=list,
+        description="Passages left out of the prompt because they looked like an attack.",
+    )
     citations: CitationReport | None = Field(description="Null when the model was not called.")
     usage: Usage
     answer_id: int = Field(description="Identifier to attach feedback to this answer.")
@@ -104,12 +117,21 @@ def to_response(query: str, result: Answer, model: str, answer_id: int) -> Answe
         answer_id=answer_id,
         best_score=round(result.best_score, 4) if math.isfinite(result.best_score) else None,
         sources=[to_source(number, hit) for number, hit in enumerate(result.sources, start=1)],
+        excluded_sources=[
+            ExcludedPassage(
+                source_path=item.source_path,
+                heading_path=item.heading_path,
+                reasons=list(item.reasons),
+            )
+            for item in result.excluded
+        ],
         citations=None
         if check is None
         else CitationReport(
             cited=list(check.cited),
             invalid=list(check.invalid),
             uncited_statements=list(check.uncited),
+            foreign_links=list(check.foreign_links),
         ),
         usage=Usage(prompt_tokens=result.prompt_tokens, completion_tokens=result.completion_tokens),
     )

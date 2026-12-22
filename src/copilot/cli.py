@@ -96,6 +96,9 @@ def print_hits(session: Session, provider: EmbeddingProvider, args: argparse.Nam
 def print_answer(answer: Answer, threshold: float, llm_name: str) -> None:
     """Show the evidence, the sources, the answer and what the citation check found."""
     print(f"Evidence: best reranker score {answer.best_score:.2f} (threshold {threshold:.2f})")
+    for item in answer.excluded:
+        reasons = ", ".join(item.reasons)
+        print(f"! Passage left out ({reasons}): {item.source_path}")
     print("\nSources:")
     for number, hit in enumerate(answer.sources, start=1):
         print(f"  [{number}] {hit.heading_path}")
@@ -118,6 +121,9 @@ def print_answer(answer: Answer, threshold: float, llm_name: str) -> None:
             print("Citations: all valid.")
         elif check.mixed_abstention:
             print("Citations: PROBLEM - the answer mixes NO_ANSWER with other text.")
+        elif check.foreign_links:
+            links = list(check.foreign_links)
+            print(f"Citations: PROBLEM - links that are in no source: {links}.")
         elif not check.cited:
             print("Citations: PROBLEM - the answer cites no source.")
         else:
