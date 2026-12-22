@@ -117,6 +117,14 @@ class SearchService:
         by_id = {hit.chunk_id: hit for hit in reranked}
         return [by_id[chunk_id] for chunk_id, _ in ranking]
 
+    def score_hits(self, query: str, hits: list[SearchHit]) -> list[SearchHit]:
+        """Add the reranker's score to each hit, without changing the order."""
+        if self.reranker is None:
+            raise ValueError("no reranker is configured")
+        passages = [embedding_text(hit.heading_path, hit.content, hit.meta) for hit in hits]
+        scores = self.reranker.score(query, passages)
+        return [replace(hit, rerank_score=score) for hit, score in zip(hits, scores, strict=True)]
+
     def with_warnings(self, hits: list[SearchHit]) -> list[SearchHit]:
         """Mark the runbook chunks that the changelog has overtaken. Order is unchanged."""
         if not any(hit.meta.get("doc_type") == "runbook" for hit in hits):

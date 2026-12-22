@@ -6,6 +6,7 @@ from copilot.providers.embeddings import (
     FakeEmbeddingProvider,
     FastEmbedProvider,
 )
+from copilot.providers.llm import LLMProvider, MockLLM
 from copilot.providers.rerankers import FakeReranker, FastEmbedReranker, Reranker
 
 
@@ -25,3 +26,12 @@ def get_reranker() -> Reranker:
     if settings.reranker_provider == "fake":
         return FakeReranker()
     return FastEmbedReranker(settings.reranker_model, settings.embedding_cache_dir)
+
+
+@lru_cache
+def get_llm() -> LLMProvider:
+    """The language model chosen in the settings (only the scripted mock for now)."""
+    settings = get_settings()
+    if settings.llm_provider == "mock":
+        return MockLLM()
+    raise ValueError(f"unknown llm provider: {settings.llm_provider}")

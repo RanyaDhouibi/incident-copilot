@@ -15,7 +15,9 @@ from copilot.evaluation.experiment import compare_variants
 from copilot.evaluation.report import format_comparison, format_report, report_to_dict
 from copilot.evaluation.runner import run_evaluation
 from copilot.providers.embeddings import EmbeddingProvider
-from copilot.providers.factory import get_embedding_provider, get_reranker
+from copilot.providers.factory import get_embedding_provider, get_llm, get_reranker
+from copilot.providers.llm import MockLLM
+from copilot.services.answering import ABSTENTION_THRESHOLD, Answer, AnswerService
 from copilot.services.indexing import IndexingService
 from copilot.services.ingestion import (
     NEW,
@@ -25,6 +27,7 @@ from copilot.services.ingestion import (
     IngestionReport,
     IngestionService,
 )
+from copilot.services.prompting import build_messages
 from copilot.services.search import DEFAULT_MODE, SEARCH_MODES, SearchService
 
 logger = logging.getLogger(__name__)
@@ -87,6 +90,55 @@ def print_hits(session: Session, provider: EmbeddingProvider, args: argparse.Nam
         print(f"       {preview}\n")
 
 
+def print_answer(answer: Answer, threshold: float, llm_name: str) -> None:
+    """Show the evidence, the sources, the answer and what the citation check found."""
+    print(f"Evidence: best reranker score {answer.best_score:.2f} (threshold {threshold:.2f})")
+    print("\nSources:")
+    for number, hit in enumerate(answer.sources, start=1):
+        print(f"  [{number}] {hit.heading_path}")
+        print(f"      {hit.source_path}")
+        if hit.warning:
+            print(f"      ! {hit.warning}")
+    if answer.abstained:
+        if answer.reason == "weak_evidence":
+            print("\nNo answer (weak evidence, the model was not called):")
+        else:
+            print("\nNo answer (the model found nothing in the sources):")
+    else:
+        print("\nAnswer:")
+    print(answer.text)
+    if llm_name == "mock":
+        print("\n(Mock model: this text is scripted, it is not a real answer.)")
+    check = answer.check
+    if check is not None and not answer.abstained:
+        if answer.verified:
+            print("Citations: all valid.")
+        elif check.mixed_abstention:
+            print("Citations: PROBLEM - the answer mixes NO_ANSWER with other text.")
+        elif not check.cited:
+            print("Citations: PROBLEM - the answer cites no source.")
+        else:
+            print(
+                f"Citations: PROBLEM - invalid numbers {list(check.invalid)}, "
+                f"uncited statements {len(check.uncited)}."
+            )
+    print(f"Tokens: prompt {answer.prompt_tokens}, completion {answer.completion_tokens}")
+
+
+def answer_question(
+    session: Session, provider: EmbeddingProvider, args: argparse.Namespace
+) -> None:
+    """Answer one question from the documentation, or say that the evidence is too weak."""
+    search = SearchService(session, provider, get_reranker())
+    llm = MockLLM([args.mock_reply]) if args.mock_reply else get_llm()
+    service = AnswerService(search, llm, args.threshold)
+    answer = service.answer(args.query, args.limit, args.service, args.doc_type)
+    if args.show_prompt:
+        for message in build_messages(args.query, answer.sources):
+            print(f"--- {message.role}\n{message.content}\n")
+    print_answer(answer, args.threshold, llm.name)
+
+
 def evaluate(session: Session, provider: EmbeddingProvider, args: argparse.Namespace) -> None:
     """Ask every evaluation question to the search and print the scores."""
     service = SearchService(session, provider, get_reranker())
@@ -145,6 +197,15 @@ def build_parser() -> argparse.ArgumentParser:
     search_parser.add_argument("--rerank", action="store_true")
     search_parser.add_argument("--blend", action="store_true")
 
+    answer_parser = commands.add_parser("answer", help="Answer a question from the documentation")
+    answer_parser.add_argument("query")
+    answer_parser.add_argument("--limit", type=int, default=5)
+    answer_parser.add_argument("--service")
+    answer_parser.add_argument("--doc-type")
+    answer_parser.add_argument("--threshold", type=float, default=ABSTENTION_THRESHOLD)
+    answer_parser.add_argument("--mock-reply", help="Script the reply of the mock model")
+    answer_parser.add_argument("--show-prompt", action="store_true")
+
     eval_parser = commands.add_parser("eval", help="Score the search on the evaluation questions")
     eval_parser.add_argument("--questions", type=Path, default=DEFAULT_QUESTIONS)
     eval_parser.add_argument("--k", type=int, default=5)
@@ -174,6 +235,8 @@ def main(argv: Sequence[str] | None = None) -> int:
                 print(f"{count} chunks embedded")
             elif args.command == "search":
                 print_hits(session, get_embedding_provider(), args)
+            elif args.command == "answer":
+                answer_question(session, get_embedding_provider(), args)
             elif args.command == "eval":
                 evaluate(session, get_embedding_provider(), args)
             else:
