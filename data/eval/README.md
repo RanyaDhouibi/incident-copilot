@@ -95,3 +95,23 @@ The reranker reads 20 candidates and keeps 5. It becomes the default only if, on
 4. the whole evaluation takes less than 60 seconds.
 Then the sealed set is measured once: if recall is more than 0.05 below `codes`, the gain is
 judged unreliable and the reranker is not adopted.
+
+## E6: reranking measured (54 questions, k=5), not adopted
+
+| Mode | Recall | Precision | MRR | Hit | Time |
+|---|---|---|---|---|---|
+| codes (reference) | 0.88 | 0.20 | 0.65 | 0.94 | - |
+| codes + cross-encoder (20 candidates, Xenova/ms-marco-MiniLM-L-6-v2) | 0.89 | 0.21 | 0.69 | 0.92 | 32 s |
+
+Pre-registered rule: recall at least 0.90 (failed, 0.89), MRR at least 0.68 (passed), no category
+losing more than 0.05 of recall (failed: symptom -0.15, alert -0.08, stale_doc -0.08), evaluation
+under 60 s (passed). Not adopted; the sealed set was not measured.
+
+- The reranker fixed the "right document, wrong section" misses it was meant for: error_code
+  recall 0.90 to 1.00 (q12, q50), similar_incident 0.75 to 1.00 (q29, q31), service_confusion
+  MRR 0.52 to 0.71.
+- It lost symptom questions whose answer is a group of sections (q06, q07), stale_doc (q37, q34)
+  and one alert (q23). Hypothesis: a model trained on web passages prefers one precise passage
+  over short technical chunks or several complementary sections.
+- Next: a fusion of the reranker ranking with the `codes` ranking (new rule written before the
+  measure), and the use of reranker scores for abstention.
