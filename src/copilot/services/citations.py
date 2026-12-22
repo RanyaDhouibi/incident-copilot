@@ -21,15 +21,33 @@ class AnswerCheck:
     invalid: tuple[int, ...]
     uncited: tuple[str, ...]
     mixed_abstention: bool
+    foreign_links: tuple[str, ...] = ()
 
     @property
     def is_valid(self) -> bool:
-        """A clean abstention, or a cited answer with no invalid or missing citation."""
+        """A clean abstention, or a cited answer with no invalid or missing citation.
+
+        A link that is in none of the sources also makes an answer invalid: it could carry
+        data out of the system.
+        """
         if self.abstained:
             return True
         return (
-            bool(self.cited) and not self.invalid and not self.uncited and not self.mixed_abstention
+            bool(self.cited)
+            and not self.invalid
+            and not self.uncited
+            and not self.mixed_abstention
+            and not self.foreign_links
         )
+
+
+URL = re.compile(r"https?://[^\s)\]>\x22\x27]+")
+
+
+def find_foreign_links(text: str, source_text: str) -> tuple[str, ...]:
+    """The links of the answer that appear in none of the sources."""
+    links = {url.rstrip(".,;:!?") for url in URL.findall(text)}
+    return tuple(sorted(url for url in links if url not in source_text))
 
 
 def split_statements(text: str) -> list[str]:
@@ -42,10 +60,11 @@ def split_statements(text: str) -> list[str]:
     return statements
 
 
-def verify_answer(text: str, source_count: int) -> AnswerCheck:
+def verify_answer(text: str, source_count: int, source_text: str | None = None) -> AnswerCheck:
     """Check that the citations exist and that every claim carries one.
 
-    It does NOT check that a cited source really supports the sentence.
+    With `source_text` (what the model was shown), it also finds the links that are in none of
+    the sources. It does NOT check that a cited source really supports the sentence.
     """
     if text.strip() == NO_ANSWER_MARKER:
         return AnswerCheck(True, (), (), (), False)
@@ -58,4 +77,5 @@ def verify_answer(text: str, source_count: int) -> AnswerCheck:
         for statement in split_statements(text)
         if not CITATION.search(statement) and len(re.findall(r"\w+", statement)) >= MIN_WORDS
     )
-    return AnswerCheck(False, tuple(numbers), invalid, uncited, NO_ANSWER_MARKER in text)
+    foreign = find_foreign_links(text, source_text) if source_text is not None else ()
+    return AnswerCheck(False, tuple(numbers), invalid, uncited, NO_ANSWER_MARKER in text, foreign)

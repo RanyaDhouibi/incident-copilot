@@ -1,14 +1,18 @@
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from pathlib import Path
 
 import pytest
 from alembic import command
 from alembic.config import Config
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
 from sqlalchemy import Engine, create_engine, text
 from sqlalchemy.engine import make_url
 from sqlalchemy.orm import Session
 
 from copilot.core.config import get_settings
+from copilot.repositories.api_keys import ApiKeyRepository
+from copilot.services.api_keys import generate_key, hash_key
 
 ROOT = Path(__file__).resolve().parents[2]
 TEST_DB_NAME = "copilot_test"
@@ -57,3 +61,24 @@ def db_session(test_engine: Engine) -> Iterator[Session]:
         session.close()
         transaction.rollback()
         connection.close()
+
+
+@pytest.fixture
+def make_api_key(db_session: Session) -> Callable[[str], str]:
+    """Return a function that creates an active key with a role and returns the key itself."""
+
+    def make(role: str = "reader") -> str:
+        key = generate_key()
+        ApiKeyRepository(db_session).add(f"test-{role}", role, hash_key(key))
+        return key
+
+    return make
+
+
+@pytest.fixture
+def client(app: FastAPI, make_api_key: Callable[[str], str]) -> Iterator[TestClient]:
+    """Client of the API tests. It sends an admin key, so that the tests can focus on what
+    the endpoints do. The access rules have their own tests, in test_api_access.py."""
+    headers = {"X-API-Key": make_api_key("admin")}
+    with TestClient(app, headers=headers) as test_client:  # `with` runs the lifespan
+        yield test_client

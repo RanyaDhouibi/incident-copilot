@@ -12,12 +12,16 @@ from copilot.core.logging import setup_logging
 from copilot.db.session import dispose_engine, get_engine
 from copilot.evaluation.dataset import load_questions
 from copilot.evaluation.experiment import compare_variants
+from copilot.evaluation.injection import evaluate_attacks, scan_corpus
+from copilot.evaluation.injection import format_report as format_injection_report
 from copilot.evaluation.report import format_comparison, format_report, report_to_dict
 from copilot.evaluation.runner import run_evaluation
 from copilot.providers.embeddings import EmbeddingProvider
 from copilot.providers.factory import get_embedding_provider, get_llm, get_reranker
 from copilot.providers.llm import MockLLM
+from copilot.repositories.api_keys import ApiKeyRepository
 from copilot.services.answering import ABSTENTION_THRESHOLD, Answer, AnswerService
+from copilot.services.api_keys import ROLES, generate_key, hash_key
 from copilot.services.indexing import IndexingService
 from copilot.services.ingestion import (
     NEW,
@@ -28,6 +32,7 @@ from copilot.services.ingestion import (
     IngestionService,
 )
 from copilot.services.prompting import build_messages
+from copilot.services.retention import DEFAULT_RETENTION_DAYS, apply_retention
 from copilot.services.search import DEFAULT_MODE, SEARCH_MODES, SearchService
 
 logger = logging.getLogger(__name__)
@@ -93,6 +98,9 @@ def print_hits(session: Session, provider: EmbeddingProvider, args: argparse.Nam
 def print_answer(answer: Answer, threshold: float, llm_name: str) -> None:
     """Show the evidence, the sources, the answer and what the citation check found."""
     print(f"Evidence: best reranker score {answer.best_score:.2f} (threshold {threshold:.2f})")
+    for item in answer.excluded:
+        reasons = ", ".join(item.reasons)
+        print(f"! Passage left out ({reasons}): {item.source_path}")
     print("\nSources:")
     for number, hit in enumerate(answer.sources, start=1):
         print(f"  [{number}] {hit.heading_path}")
@@ -115,6 +123,9 @@ def print_answer(answer: Answer, threshold: float, llm_name: str) -> None:
             print("Citations: all valid.")
         elif check.mixed_abstention:
             print("Citations: PROBLEM - the answer mixes NO_ANSWER with other text.")
+        elif check.foreign_links:
+            links = list(check.foreign_links)
+            print(f"Citations: PROBLEM - links that are in no source: {links}.")
         elif not check.cited:
             print("Citations: PROBLEM - the answer cites no source.")
         else:
@@ -173,6 +184,60 @@ def run_experiment(session: Session, provider: EmbeddingProvider, args: argparse
     print(format_comparison(reports))
 
 
+def create_key(session: Session, args: argparse.Namespace) -> None:
+    name = args.name.strip()
+    if not name or len(name) > 100:
+        raise ValueError("The name must have 1 to 100 characters")
+    key = generate_key()
+    key_id = ApiKeyRepository(session).add(name, args.role, hash_key(key)).id
+    session.commit()
+    print(f"Key #{key_id} created for {name} (role: {args.role}).")
+    print("Copy it now: it is shown only once and cannot be recovered.")
+    print(key)
+
+
+def revoke_key(session: Session, args: argparse.Namespace) -> None:
+    result = ApiKeyRepository(session).revoke(args.key_id)
+    if result == "not_found":
+        raise ValueError(f"No key has the number {args.key_id}")
+    session.commit()
+    if result == "revoked":
+        print(f"Key #{args.key_id} revoked.")
+    else:
+        print(f"Key #{args.key_id} was already revoked.")
+
+
+def list_keys(session: Session) -> None:
+    keys = ApiKeyRepository(session).list_all()
+    if not keys:
+        print("No API key yet.")
+        return
+    for key in keys:
+        created = f"{key.created_at:%Y-%m-%d}"
+        state = f"revoked {key.revoked_at:%Y-%m-%d}" if key.revoked_at else "active"
+        print(f"#{key.id}  {key.name}  {key.role}  created {created}  {state}")
+
+
+DEFAULT_ATTACKS = Path("data/eval/injection_attacks.json")
+
+
+def injection_eval(args: argparse.Namespace) -> None:
+    results = evaluate_attacks(args.attacks)
+    scanned, flags = scan_corpus(args.corpus)
+    print(format_injection_report(results, scanned, flags))
+
+
+def purge_logs(session: Session, args: argparse.Namespace) -> None:
+    report = apply_retention(session, args.days, dry_run=args.dry_run)
+    session.commit()
+    verb = "would delete" if args.dry_run else "deleted"
+    print(f"Log older than {args.days} days (before {report.cutoff:%Y-%m-%d %H:%M} UTC):")
+    print(
+        f"  {verb}: questions {report.queries}, answers {report.answers}, "
+        f"feedback {report.feedback}"
+    )
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="copilot")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -220,6 +285,29 @@ def build_parser() -> argparse.ArgumentParser:
     )
     experiment_parser.add_argument("--questions", type=Path, default=DEFAULT_QUESTIONS)
     experiment_parser.add_argument("--k", type=int, default=5)
+
+    create_key_parser = commands.add_parser("create-key", help="Create an API key (shown once)")
+    create_key_parser.add_argument("--name", required=True, help="Who or what will use the key")
+    create_key_parser.add_argument("--role", choices=ROLES, default="reader")
+
+    revoke_key_parser = commands.add_parser("revoke-key", help="Revoke an API key")
+    revoke_key_parser.add_argument("key_id", type=int)
+
+    commands.add_parser("list-keys", help="List the API keys, never their value")
+
+    purge_parser = commands.add_parser(
+        "purge-logs", help="Delete the log of questions and answers older than N days"
+    )
+    purge_parser.add_argument("--days", type=int, default=DEFAULT_RETENTION_DAYS)
+    purge_parser.add_argument(
+        "--dry-run", action="store_true", help="Only count what would be deleted"
+    )
+
+    injection_parser = commands.add_parser(
+        "injection-eval", help="Measure the scan of passages on the poisoned passages"
+    )
+    injection_parser.add_argument("--attacks", type=Path, default=DEFAULT_ATTACKS)
+    injection_parser.add_argument("--corpus", type=Path, default=DEFAULT_CORPUS)
     return parser
 
 
@@ -239,6 +327,16 @@ def main(argv: Sequence[str] | None = None) -> int:
                 answer_question(session, get_embedding_provider(), args)
             elif args.command == "eval":
                 evaluate(session, get_embedding_provider(), args)
+            elif args.command == "create-key":
+                create_key(session, args)
+            elif args.command == "revoke-key":
+                revoke_key(session, args)
+            elif args.command == "list-keys":
+                list_keys(session)
+            elif args.command == "purge-logs":
+                purge_logs(session, args)
+            elif args.command == "injection-eval":
+                injection_eval(args)
             else:
                 run_experiment(session, get_embedding_provider(), args)
     except (ValueError, OSError) as exc:

@@ -1,4 +1,4 @@
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from pathlib import Path
 
 import pytest
@@ -19,11 +19,13 @@ URL = "/api/v1/search"
 
 
 @pytest.fixture
-def search_client(app: FastAPI, db_session: Session) -> Iterator[TestClient]:
+def search_client(
+    app: FastAPI, db_session: Session, make_api_key: Callable[[str], str]
+) -> Iterator[TestClient]:
     provider = FakeEmbeddingProvider()
     app.dependency_overrides[get_db] = lambda: db_session
     app.dependency_overrides[get_provider] = lambda: provider
-    with TestClient(app) as client:
+    with TestClient(app, headers={"X-API-Key": make_api_key("reader")}) as client:
         yield client
     app.dependency_overrides.clear()
 
