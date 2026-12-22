@@ -166,3 +166,18 @@ class Feedback(Base):
     rating: Mapped[int] = mapped_column(SmallInteger)  # -1 = pas utile, 1 = utile
     comment: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class ApiKey(Base):
+    """Key that lets a client call the API. Only the hash of the key is stored."""
+
+    __tablename__ = "api_keys"
+    __table_args__ = (CheckConstraint("role IN ('reader', 'admin')", name="role_valid"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(100))
+    role: Mapped[str] = mapped_column(String(20))  # reader asks questions, admin also reads usage
+    key_hash: Mapped[str] = mapped_column(String(64), unique=True, index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    # Filled when the key is revoked. The row stays, to keep a trace of who had access.
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
