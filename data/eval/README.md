@@ -167,3 +167,71 @@ Adopted as default only if: (1) the subset has at least 6 questions, (2) global 
 more than 0.01 below `codes`, (3) the MRR of the subset gains at least 0.05, (4) no category
 loses more than 0.05 of recall, (5) questions with no code and no named service give exactly the
 `codes` results (integration test). Prediction: modest gain, 40% chance to pass (3).
+
+## E6 - entities mode, sealed measurement, abstention check
+
+### Entities mode (dev set, 54 questions)
+
+Decision rule, written before the measurement: adopt `entities` only if the subset of
+questions naming exactly one service has N >= 6, global recall is not more than 0.01 below
+`codes`, the subset MRR gains at least 0.05, no category loses more than 0.05 of recall,
+and questions with neither a code nor a service rank exactly like `codes`.
+
+Result: N = 5 (q01, q34, q37, q38, q51). Not a single one of the 54 questions changed
+recall or rank. Subset MRR 0.667 -> 0.667, subset recall 0.900 -> 0.900.
+Verdict: **not adopted**. `codes` stays the default. On this corpus the semantic ranking
+already brings back the chunks of a service named in the question, so the extra vote moves
+nothing. The mode stays in the code as an optional, documented mode (to be reviewed during
+the E10 clean-up).
+
+### Sealed set (sealed-e6.yaml), measured once, for information only
+
+15 questions written before any E6 experiment (13 answerable, 2 without answer).
+Declared in advance: the result does not change what is adopted.
+
+| k=5, 13 answerable | Recall | MRR | Hit |
+|---|---|---|---|
+| codes | 0.65 | 0.60 | 0.77 |
+| reranker alone | 0.88 | 0.78 | 0.92 |
+| blend (reranker + codes by RRF) | 0.88 | 0.62 | 0.92 |
+
+Reading, with the limits of 13 questions (one question is worth about 0.04 of recall,
+categories have 2 or 3 questions and are not interpreted):
+
+- The reranker improves 5 questions (q58, q60, q62, q64, q65) and degrades none in recall.
+  Two questions lose one rank (q55, q63). Sign test: p about 0.06, suggestive, not proof.
+- `codes` drops from 0.88 (dev) to 0.65 (sealed) while the reranker is stable (0.89 -> 0.88).
+  Either the sealed set is harder, or `codes` was tuned on the dev misses. Not decidable here.
+- The blend adds nothing over the reranker (MRR 0.62 against 0.78), which confirms its
+  rejection on the dev set.
+- q67 fails with every variant.
+
+Consequence: the default stays `codes` (decision rule applied as written). The question
+"reranker by default or not?" is **open**. It will be settled on a new sealed set of at
+least 15 questions, written before looking at any result. The current sealed set has now
+been seen and can no longer serve as a test set.
+
+### Abstention check (reranker top score, threshold -1)
+
+| Question | Reranker top score | Detected |
+|---|---|---|
+| q68 (no answer) | -6.11 | yes |
+| q69 (no answer) | -0.26 | no |
+| 13 sealed answerable | min 3.76 | none lost |
+
+Dev + sealed together: 4 of 6 no-answer questions detected, 3 of 63 answerable questions
+lost. The threshold was not moved to catch q69 (it would no longer be an independent
+measure). Cases like q40 (an alert matches the topic but no procedure exists) cannot be
+caught by a score and are left to the generator instruction in E7. Cosine similarity
+stays useless for this purpose.
+
+### E6 decisions
+
+| Item | Decision |
+|---|---|
+| `codes` mode | default (unchanged) |
+| Reranker | optional, off by default, CLI only (`--rerank`), default question open |
+| Blend | rejected |
+| `entities` mode | optional, off, not adopted |
+| Query rewriting | abandoned for E6, to revisit with an LLM in E7 |
+| Abstention | E7: reranker score gate + generator instruction |
