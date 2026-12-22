@@ -4,7 +4,9 @@ from typing import Any, Literal, get_args
 from sqlalchemy.orm import Session
 
 from copilot.providers.embeddings import EmbeddingProvider
+from copilot.providers.rerankers import Reranker
 from copilot.rag.diversity import cap_per_document
+from copilot.rag.embedding_text import embedding_text
 from copilot.rag.freshness import stale_warning
 from copilot.rag.fusion import reciprocal_rank_fusion
 from copilot.rag.keywords import build_tsquery, extract_codes
@@ -14,7 +16,7 @@ SearchMode = Literal["vector", "keyword", "hybrid", "codes"]
 SEARCH_MODES = get_args(SearchMode)
 # Chosen by the pre-registered rule of E5 (see data/eval/README.md).
 DEFAULT_MODE: SearchMode = "codes"
-CANDIDATES = 20  # how many chunks each search contributes to a fusion or a cap
+CANDIDATES = 20  # how many chunks a fusion, a cap or a reranking works on
 
 
 @dataclass(frozen=True)
@@ -26,14 +28,18 @@ class SearchHit:
     score: float
     meta: dict[str, Any]
     warning: str | None = None
+    rerank_score: float | None = None
 
 
 class SearchService:
     """Finds the chunks that best answer a question."""
 
-    def __init__(self, session: Session, provider: EmbeddingProvider) -> None:
+    def __init__(
+        self, session: Session, provider: EmbeddingProvider, reranker: Reranker | None = None
+    ) -> None:
         self.provider = provider
         self.chunks = ChunkRepository(session)
+        self.reranker = reranker
 
     def search(
         self,
@@ -43,6 +49,7 @@ class SearchService:
         mode: str = DEFAULT_MODE,
         doc_type: str | None = None,
         max_per_document: int | None = None,
+        rerank: bool = False,
     ) -> list[SearchHit]:
         if not query.strip():
             raise ValueError("the question must not be empty")
@@ -50,8 +57,11 @@ class SearchService:
             raise ValueError(f"unknown search mode: {mode}")
         if max_per_document is not None and max_per_document < 1:
             raise ValueError("the cap per document must be at least 1")
-        # With a cap, ask for more candidates: some will be dropped.
-        wanted = limit if max_per_document is None else max(limit, CANDIDATES)
+        if rerank and self.reranker is None:
+            raise ValueError("no reranker is configured")
+        # A cap or a reranking works on more candidates than the final answer.
+        needs_pool = rerank or max_per_document is not None
+        wanted = max(limit, CANDIDATES) if needs_pool else limit
         if mode == "keyword":
             found = self.chunks.search_keywords(build_tsquery(query), wanted, service, doc_type)
         elif mode == "hybrid":
@@ -65,7 +75,6 @@ class SearchService:
             )
         if max_per_document is not None:
             found = cap_per_document(found, lambda item: item.source_path, max_per_document)
-            found = found[:limit]
         hits = [
             SearchHit(
                 chunk_id=item.chunk.id,
@@ -77,7 +86,20 @@ class SearchService:
             )
             for item in found
         ]
-        return self.with_warnings(hits)
+        if rerank:
+            hits = self.rerank_hits(query, hits)
+        return self.with_warnings(hits[:limit])
+
+    def rerank_hits(self, query: str, hits: list[SearchHit]) -> list[SearchHit]:
+        """Order the candidates by what a cross-encoder thinks of each (question, chunk) pair.
+
+        The retrieval score is kept; the reranker's score is added next to it.
+        """
+        assert self.reranker is not None
+        passages = [embedding_text(hit.heading_path, hit.content, hit.meta) for hit in hits]
+        scores = self.reranker.score(query, passages)
+        ranked = sorted(zip(hits, scores, strict=True), key=lambda pair: -pair[1])
+        return [replace(hit, rerank_score=score) for hit, score in ranked]
 
     def with_warnings(self, hits: list[SearchHit]) -> list[SearchHit]:
         """Mark the runbook chunks that the changelog has overtaken. Order is unchanged."""

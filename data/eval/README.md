@@ -84,3 +84,14 @@ reranking code, from the chunk list of the corpus. They are not part of `questio
 `eval` never reads them by default. They are measured once, with the finished E6 pipeline, and
 never used to tune it. Annotation rule: same as for `questions.yaml`; a symptom question expects
 Diagnosis and Mitigation, as q06 does.
+
+## E6: reranking decision rule (written before the measure)
+
+Reference: mode `codes` on `questions.yaml` (54 questions, k=5): recall 0.88, MRR 0.65.
+The reranker reads 20 candidates and keeps 5. It becomes the default only if, on `questions.yaml`:
+1. recall is at least 0.90;
+2. MRR is at least 0.68;
+3. no category loses more than 0.05 of recall;
+4. the whole evaluation takes less than 60 seconds.
+Then the sealed set is measured once: if recall is more than 0.05 below `codes`, the gain is
+judged unreliable and the reranker is not adopted.
