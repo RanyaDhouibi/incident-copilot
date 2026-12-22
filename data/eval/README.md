@@ -76,3 +76,11 @@ the runbook's `last_reviewed`. Nothing is hidden and the ranking does not change
 Since E5, `codes` is the default search mode of the service, the CLI and the API
 (`DEFAULT_MODE` in `services/search.py`). The result files of this directory were produced with
 an explicit `--mode`, except `baseline.json` (vector, before modes existed).
+
+## E6: sealed questions
+
+`sealed-e6.yaml` holds 15 questions (13 answerable, 2 without an answer) written before any
+reranking code, from the chunk list of the corpus. They are not part of `questions.yaml`, so
+`eval` never reads them by default. They are measured once, with the finished E6 pipeline, and
+never used to tune it. Annotation rule: same as for `questions.yaml`; a symptom question expects
+Diagnosis and Mitigation, as q06 does.

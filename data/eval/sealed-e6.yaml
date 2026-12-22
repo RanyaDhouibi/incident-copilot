@@ -1,0 +1,101 @@
+questions:
+  - id: q55
+    category: symptom
+    question: "Nobody can log in and the Redis cluster for sessions does not answer, how do I recover?"
+    expected:
+      - source: runbooks/auth-service.md
+        section: "Symptom: login failures with AUTH-5003 (session store unavailable) > Diagnosis"
+      - source: runbooks/auth-service.md
+        section: "Symptom: login failures with AUTH-5003 (session store unavailable) > Mitigation"
+  - id: q56
+    category: symptom
+    question: "Heap usage on the search cluster stays high, what should I do?"
+    expected:
+      - source: runbooks/search-service.md
+        section: "Symptom: p95 latency above 800 ms > Diagnosis"
+      - source: runbooks/search-service.md
+        section: "Symptom: p95 latency above 800 ms > Mitigation"
+  - id: q57
+    category: service_confusion
+    question: "When do I declare SEV1 for card payment failures?"
+    expected:
+      - source: runbooks/payments-api.md
+        section: "Escalation"
+  - id: q58
+    category: service_confusion
+    question: "The settlement queue is still growing 20 minutes after mitigation, who do I page?"
+    expected:
+      - source: runbooks/payments-worker.md
+        section: "Escalation"
+  - id: q59
+    category: service_confusion
+    question: "Which Grafana dashboard and incident channel should I use for a catalog search incident?"
+    expected:
+      - source: runbooks/search-service.md
+        section: "Dashboards and logs"
+  - id: q60
+    category: alert
+    question: "Which alert fires when the email provider answers with HTTP 429?"
+    expected:
+      - source: alerts/alerts.yaml
+        section: "NotificationEmailRateLimited"
+      - source: postmortems/PM-2026-022-notification-email-delay.md
+        section: "Action items"
+  - id: q61
+    category: alert
+    question: "An alert says the Redis cluster for sessions is not answering, how severe is it?"
+    expected:
+      - source: alerts/alerts.yaml
+        section: "AuthSessionStoreDown"
+  - id: q62
+    category: similar_incident
+    question: "Has a key rotation ever logged users out? For how long?"
+    expected:
+      - source: postmortems/PM-2026-027-auth-key-rotation.md
+        section: "Summary"
+      - source: postmortems/PM-2026-027-auth-key-rotation.md
+        section: "Impact"
+  - id: q63
+    category: similar_incident
+    question: "Did a provider change ever delay our emails?"
+    expected:
+      - source: postmortems/PM-2026-022-notification-email-delay.md
+        section: "Summary"
+  - id: q64
+    category: stale_doc
+    question: "Which index does the catalog search use now?"
+    expected:
+      - source: changelog/CHANGELOG.md
+        section: "2026-03-12 search-service v5.0.0"
+      - source: postmortems/PM-2026-014-search-stale-results.md
+        section: "Resolution"
+  - id: q65
+    category: stale_doc
+    question: "How many failed attempts before a message goes to the dead-letter queue?"
+    expected:
+      - source: changelog/CHANGELOG.md
+        section: "2026-11-25 payments-worker v1.10.0"
+      - source: postmortems/PM-2026-036-payments-poison-message.md
+        section: "Action items"
+  - id: q66
+    category: error_code
+    question: "What share of requests failed with AUTH-4012 during the key rotation incident?"
+    expected:
+      - source: postmortems/PM-2026-027-auth-key-rotation.md
+        section: "Impact"
+  - id: q67
+    category: error_code
+    question: "Why did the SRCH-2002 indexing lag get so bad after the node replacement?"
+    expected:
+      - source: postmortems/PM-2026-014-search-stale-results.md
+        section: "Root cause"
+      - source: postmortems/PM-2026-014-search-stale-results.md
+        section: "Summary"
+  - id: q68
+    category: no_answer
+    question: "What is the maximum payload size accepted by the notification API?"
+    expected: []
+  - id: q69
+    category: no_answer
+    question: "How do I rotate the TLS certificates of the API gateway?"
+    expected: []
