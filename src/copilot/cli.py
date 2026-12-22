@@ -12,6 +12,7 @@ from copilot.core.logging import setup_logging
 from copilot.db.session import dispose_engine, get_engine
 from copilot.evaluation.dataset import load_questions
 from copilot.evaluation.experiment import compare_variants
+from copilot.evaluation.index_recall import format_recall_report, measure_index_recall
 from copilot.evaluation.injection import evaluate_attacks, scan_corpus
 from copilot.evaluation.injection import format_report as format_injection_report
 from copilot.evaluation.report import format_comparison, format_report, report_to_dict
@@ -308,7 +309,18 @@ def build_parser() -> argparse.ArgumentParser:
     )
     injection_parser.add_argument("--attacks", type=Path, default=DEFAULT_ATTACKS)
     injection_parser.add_argument("--corpus", type=Path, default=DEFAULT_CORPUS)
+
+    recall_parser = commands.add_parser(
+        "index-recall", help="Measure what the vector index loses against an exact read"
+    )
+    recall_parser.add_argument("--questions", type=Path, default=Path("data/eval/questions.yaml"))
     return parser
+
+
+def index_recall(session: Session, provider: EmbeddingProvider, args: argparse.Namespace) -> None:
+    """Compare the index search with an exact read, on every evaluation question."""
+    questions = load_questions(args.questions)
+    print(format_recall_report(measure_index_recall(session, provider, questions)))
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -337,6 +349,8 @@ def main(argv: Sequence[str] | None = None) -> int:
                 purge_logs(session, args)
             elif args.command == "injection-eval":
                 injection_eval(args)
+            elif args.command == "index-recall":
+                index_recall(session, get_embedding_provider(), args)
             else:
                 run_experiment(session, get_embedding_provider(), args)
     except (ValueError, OSError) as exc:
