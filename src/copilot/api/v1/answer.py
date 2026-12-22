@@ -1,4 +1,5 @@
 import math
+import time
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends
@@ -15,6 +16,7 @@ from copilot.db.session import get_db
 from copilot.providers.embeddings import EmbeddingProvider
 from copilot.providers.llm import LLMProvider
 from copilot.providers.rerankers import Reranker
+from copilot.repositories.answers import AnswerRecord, AnswerRepository
 from copilot.services.answering import Answer, AnswerService
 from copilot.services.search import SearchHit, SearchService
 
@@ -71,6 +73,7 @@ class AnswerResponse(BaseModel):
     sources: list[AnswerSource] = Field(description="Also returned on an abstention.")
     citations: CitationReport | None = Field(description="Null when the model was not called.")
     usage: Usage
+    answer_id: int = Field(description="Identifier to attach feedback to this answer.")
 
 
 def to_source(number: int, hit: SearchHit) -> AnswerSource:
@@ -89,7 +92,7 @@ def to_source(number: int, hit: SearchHit) -> AnswerSource:
     )
 
 
-def to_response(query: str, result: Answer, model: str) -> AnswerResponse:
+def to_response(query: str, result: Answer, model: str, answer_id: int) -> AnswerResponse:
     check = result.check
     return AnswerResponse(
         query=query,
@@ -98,6 +101,7 @@ def to_response(query: str, result: Answer, model: str) -> AnswerResponse:
         reason=result.reason,
         verified=result.verified,
         model=model,
+        answer_id=answer_id,
         best_score=round(result.best_score, 4) if math.isfinite(result.best_score) else None,
         sources=[to_source(number, hit) for number, hit in enumerate(result.sources, start=1)],
         citations=None
@@ -111,6 +115,27 @@ def to_response(query: str, result: Answer, model: str) -> AnswerResponse:
     )
 
 
+def to_record(request: AnswerRequest, result: Answer, model: str, latency_ms: int) -> AnswerRecord:
+    cited = set(result.check.cited) if result.check else set()
+    return AnswerRecord(
+        question=request.query,
+        filters={"limit": request.limit, "service": request.service, "doc_type": request.doc_type},
+        latency_ms=latency_ms,
+        body=result.text,
+        abstained=result.abstained,
+        reason=result.reason,
+        verified=result.verified,
+        model=model,
+        best_score=result.best_score if math.isfinite(result.best_score) else None,
+        sources=[
+            {"number": number, "chunk_id": hit.chunk_id, "cited": number in cited}
+            for number, hit in enumerate(result.sources, start=1)
+        ],
+        tokens_in=result.prompt_tokens,
+        tokens_out=result.completion_tokens,
+    )
+
+
 @router.post("/answer", response_model=AnswerResponse)
 def answer(
     request: AnswerRequest,
@@ -121,5 +146,9 @@ def answer(
     threshold: float = Depends(get_abstention_threshold),
 ) -> AnswerResponse:
     service = AnswerService(SearchService(db, provider, reranker), llm, threshold)
+    started = time.perf_counter()
     result = service.answer(request.query, request.limit, request.service, request.doc_type)
-    return to_response(request.query, result, llm.name)
+    latency_ms = round((time.perf_counter() - started) * 1000)
+    answer_id = AnswerRepository(db).add(to_record(request, result, llm.name, latency_ms))
+    db.commit()
+    return to_response(request.query, result, llm.name, answer_id)

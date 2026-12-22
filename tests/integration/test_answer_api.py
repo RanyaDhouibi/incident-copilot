@@ -4,6 +4,7 @@ from pathlib import Path
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from copilot.api.deps import (
@@ -12,6 +13,8 @@ from copilot.api.deps import (
     get_provider,
     get_reranker_provider,
 )
+from copilot.db.models import Answer as AnswerRow
+from copilot.db.models import Query as QueryRow
 from copilot.db.session import get_db
 from copilot.providers.embeddings import FakeEmbeddingProvider
 from copilot.providers.llm import MockLLM
@@ -142,3 +145,71 @@ def test_invalid_requests_are_rejected_with_422(
 ) -> None:
     answer_setup()
     assert client.post(URL, json=payload).status_code == 422
+
+
+def test_answer_is_logged_with_its_sources(
+    client: TestClient, answer_setup: Setup, indexed: None, db_session: Session
+) -> None:
+    answer_setup(("Check the payments-api pods first [1].",))
+    body = client.post(URL, json={"query": QUESTION, "limit": 3}).json()
+    row = db_session.get(AnswerRow, body["answer_id"])
+    assert row is not None
+    assert row.body == body["text"]
+    assert row.abstained is False
+    assert row.reason is None
+    assert row.verified is True
+    assert row.model == "mock"
+    assert row.tokens_in == body["usage"]["prompt_tokens"]
+    assert [(item["number"], item["cited"]) for item in row.citations] == [
+        (1, True),
+        (2, False),
+        (3, False),
+    ]
+    query = db_session.get(QueryRow, row.query_id)
+    assert query is not None
+    assert query.question == QUESTION
+    assert query.filters == {"limit": 3, "service": None, "doc_type": None}
+    assert query.latency_ms is not None and query.latency_ms >= 0
+
+
+def test_abstention_is_logged_with_its_reason(
+    client: TestClient, answer_setup: Setup, indexed: None, db_session: Session
+) -> None:
+    answer_setup(threshold=5.0)
+    body = client.post(URL, json={"query": QUESTION}).json()
+    row = db_session.get(AnswerRow, body["answer_id"])
+    assert row is not None
+    assert row.abstained is True
+    assert row.reason == "weak_evidence"
+    assert row.verified is True
+    assert row.tokens_in == 0
+
+
+def test_a_search_without_candidates_is_logged_without_score(
+    client: TestClient, answer_setup: Setup, db_session: Session
+) -> None:
+    answer_setup()
+    body = client.post(URL, json={"query": "connection pool"}).json()
+    row = db_session.get(AnswerRow, body["answer_id"])
+    assert row is not None
+    assert row.best_score is None
+    assert row.citations == []
+
+
+def test_each_answer_gets_its_own_identifier(
+    client: TestClient, answer_setup: Setup, indexed: None
+) -> None:
+    answer_setup()
+    first = client.post(URL, json={"query": QUESTION}).json()["answer_id"]
+    second = client.post(URL, json={"query": QUESTION}).json()["answer_id"]
+    assert second > first
+
+
+def test_rejected_request_logs_nothing(
+    client: TestClient, answer_setup: Setup, db_session: Session
+) -> None:
+    answer_setup()
+    count = select(func.count()).select_from(QueryRow)
+    before = db_session.scalar(count)
+    assert client.post(URL, json={"query": ""}).status_code == 422
+    assert db_session.scalar(count) == before

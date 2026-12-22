@@ -7,6 +7,7 @@ from sqlalchemy import (
     CheckConstraint,
     Computed,
     DateTime,
+    Float,
     ForeignKey,
     Index,
     Integer,
@@ -146,6 +147,11 @@ class Answer(Base):
     citations: Mapped[list[Any]] = mapped_column(JSONB, server_default=text("'[]'::jsonb"))
     tokens_in: Mapped[int | None] = mapped_column(Integer)
     tokens_out: Mapped[int | None] = mapped_column(Integer)
+    # Why there is no answer: weak_evidence, model, or NULL when the model answered.
+    reason: Mapped[str | None] = mapped_column(String(20))
+    verified: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))
+    model: Mapped[str | None] = mapped_column(String(100))
+    best_score: Mapped[float | None] = mapped_column(Float)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
