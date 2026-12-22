@@ -2,8 +2,9 @@ import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
 
+from copilot.api.security import require_admin, require_reader
 from copilot.api.v1 import answer, feedback, health, incidents, search, usage
 from copilot.core.config import get_settings
 from copilot.core.logging import setup_logging
@@ -25,10 +26,12 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 def create_app() -> FastAPI:
     settings = get_settings()
     app = FastAPI(title=settings.app_name, version="0.1.0", lifespan=lifespan)
+    reader = [Depends(require_reader)]
+    # Only the health routes are public. Everything else needs a key.
     app.include_router(health.router, prefix="/api/v1")
-    app.include_router(search.router, prefix="/api/v1")
-    app.include_router(answer.router, prefix="/api/v1")
-    app.include_router(feedback.router, prefix="/api/v1")
-    app.include_router(incidents.router, prefix="/api/v1")
-    app.include_router(usage.router, prefix="/api/v1")
+    app.include_router(search.router, prefix="/api/v1", dependencies=reader)
+    app.include_router(answer.router, prefix="/api/v1", dependencies=reader)
+    app.include_router(feedback.router, prefix="/api/v1", dependencies=reader)
+    app.include_router(incidents.router, prefix="/api/v1", dependencies=reader)
+    app.include_router(usage.router, prefix="/api/v1", dependencies=[Depends(require_admin)])
     return app
