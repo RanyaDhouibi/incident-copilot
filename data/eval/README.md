@@ -296,7 +296,7 @@ answer is not hidden.
 3. Share of answers with valid citations.
 4. Faithfulness of a sample, read by a person, then by an automatic judge compared with it.
 5. Share of answers that mention the stale warning when a source carries one.
-\n
+
 ## E8 - API: answers, feedback, similar incidents, usage
 
 ### Endpoints added
