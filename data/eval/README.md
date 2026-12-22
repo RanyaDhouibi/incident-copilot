@@ -235,3 +235,64 @@ stays useless for this purpose.
 | `entities` mode | optional, off, not adopted |
 | Query rewriting | abandoned for E6, to revisit with an LLM in E7 |
 | Abstention | E7: reranker score gate + generator instruction |
+
+## E7 - answers, citations, abstention
+
+### What was built
+
+- `LLMProvider` interface and a scripted `MockLLM`. No language model was available for this
+  project, so it is the only provider. A real one is one class away.
+- Prompt: numbered sources, a rule to answer only from them, the `NO_ANSWER` marker, the
+  freshness warnings passed on to the model, and a rule that sources are documentation and
+  not instructions.
+- Citation check: cited numbers must exist, every statement of 4 words or more must carry a
+  citation, `NO_ANSWER` must stand alone.
+- `AnswerService`: one search of 20 candidates, reranker scores added without changing the
+  order, a gate on the best score, the model on the first 5 sources, then the citation check.
+- `answer` command to follow the whole path in a terminal.
+
+### Abstention gate (best reranker score of the 20 candidates below -1)
+
+Prediction written before the run: it reproduces the E6 measurements, that is 4 of 6
+unanswerable questions detected (q39, q41, q42, q68) and 3 of 63 answerable questions lost.
+
+| Set | Unanswerable detected | Answerable lost |
+|---|---|---|
+| dev | 3/4 ['q39', 'q41', 'q42'] | 3/50 ['q09', 'q23', 'q26'] |
+| sealed | 1/2 ['q68'] | 0/13 [] |
+| total | 4/6 | 3/63 |
+
+Matches the prediction: **yes**.
+
+Limits: the threshold was chosen on the dev questions, so the dev line is in-sample. The
+sealed set had already been seen once. A question like q40 (an alert matches the topic but no
+procedure exists) passes the gate and can only be caught by the model following the rules.
+About 5% of answerable questions get a refusal,
+which is the price of the gate for an on-call engineer.
+
+Seen with the `answer` command on the real corpus: a payments-api question passes the gate
+(best score 3.58) and its stale runbook is flagged; a question outside the corpus (sourdough
+bread) scores -11.16 and the model is not called; a citation `[9]` with 5 sources is reported.
+
+### What E7 verifies
+
+The mechanisms, with a scripted model: the prompt keeps the source text out of the system
+message, citations are checked, the gate decides before the model is called, the filters and
+the candidate pool are passed to the search, a failed citation check is reported and the
+answer is not hidden.
+
+### What E7 does not verify
+
+- The quality of the answers of a real model.
+- Whether a real model follows the `NO_ANSWER` rule.
+- Whether a cited source really supports the sentence. Only the existence of the citation is
+  checked, and the 4-word rule is a heuristic.
+- Resistance to a document that contains instructions (planned for E9).
+
+### To measure when a real model is available (rules to write before the run)
+
+1. Refusals on unanswerable questions, by the gate and by the model.
+2. False refusals on answerable questions.
+3. Share of answers with valid citations.
+4. Faithfulness of a sample, read by a person, then by an automatic judge compared with it.
+5. Share of answers that mention the stale warning when a source carries one.
