@@ -140,3 +140,20 @@ optional (`--rerank`, `--blend`), off by default and not exposed in the API.
 
 The sealed set will be measured once at the end of E6 for `codes`, the reranker and the blend,
 for information only: it will not change what is adopted.
+
+## E6: scores for abstention (54 questions, 4 without an answer)
+
+Best score returned per question, reranker (cross-encoder logit) against cosine similarity.
+
+| | Without an answer (q39, q40, q41, q42) | With an answer (50) |
+|---|---|---|
+| Reranker | -1.42, +6.59, -7.79, -1.50 | min -5.31, median 5.07, max 8.29 |
+| Cosine | 0.753, 0.754, 0.580, 0.617 | min 0.65, median 0.75, max 0.84 |
+
+- Reranker threshold at -1: 3 of 4 questions without an answer are caught, 3 of 50 answerable
+  questions are lost. Cosine: catching 2 of 4 already loses 5 to 10 of 50, catching 4 of 4 loses 30.
+- q40 scores +6.59: the alert RecommendationModelStale matches the topic, but the corpus has no
+  procedure. A relevance score cannot see that; the generator must say that the context does not
+  contain the answer.
+- The threshold is read on the data that measures it, hence optimistic. It will be checked on
+  the sealed questions q68 and q69, and is not frozen.
