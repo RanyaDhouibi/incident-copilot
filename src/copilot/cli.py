@@ -30,6 +30,7 @@ from copilot.services.ingestion import (
     IngestionService,
 )
 from copilot.services.prompting import build_messages
+from copilot.services.retention import DEFAULT_RETENTION_DAYS, apply_retention
 from copilot.services.search import DEFAULT_MODE, SEARCH_MODES, SearchService
 
 logger = logging.getLogger(__name__)
@@ -209,6 +210,17 @@ def list_keys(session: Session) -> None:
         print(f"#{key.id}  {key.name}  {key.role}  created {created}  {state}")
 
 
+def purge_logs(session: Session, args: argparse.Namespace) -> None:
+    report = apply_retention(session, args.days, dry_run=args.dry_run)
+    session.commit()
+    verb = "would delete" if args.dry_run else "deleted"
+    print(f"Log older than {args.days} days (before {report.cutoff:%Y-%m-%d %H:%M} UTC):")
+    print(
+        f"  {verb}: questions {report.queries}, answers {report.answers}, "
+        f"feedback {report.feedback}"
+    )
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="copilot")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -265,6 +277,14 @@ def build_parser() -> argparse.ArgumentParser:
     revoke_key_parser.add_argument("key_id", type=int)
 
     commands.add_parser("list-keys", help="List the API keys, never their value")
+
+    purge_parser = commands.add_parser(
+        "purge-logs", help="Delete the log of questions and answers older than N days"
+    )
+    purge_parser.add_argument("--days", type=int, default=DEFAULT_RETENTION_DAYS)
+    purge_parser.add_argument(
+        "--dry-run", action="store_true", help="Only count what would be deleted"
+    )
     return parser
 
 
@@ -290,6 +310,8 @@ def main(argv: Sequence[str] | None = None) -> int:
                 revoke_key(session, args)
             elif args.command == "list-keys":
                 list_keys(session)
+            elif args.command == "purge-logs":
+                purge_logs(session, args)
             else:
                 run_experiment(session, get_embedding_provider(), args)
     except (ValueError, OSError) as exc:
