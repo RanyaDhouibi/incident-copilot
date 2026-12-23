@@ -37,6 +37,7 @@ if [ "$status" != healthy ]; then
 fi
 
 health=$(curl -s -o /dev/null -w '%{http_code}' "$BASE/health")
+purge=$(docker inspect -f '{{.State.Running}}' "$PROJECT-purge-1" 2>/dev/null || echo missing)
 nokey=$(curl -s -o /dev/null -w '%{http_code}' -X POST "$BASE/answer" \
   -H 'Content-Type: application/json' -d '{"query": "payments service returns 502 errors"}')
 
@@ -54,11 +55,11 @@ ask() { # $1 = question, $2 = file that receives the answer
 covered=$(ask "payments service returns 502 errors" "$WORK/covered.json")
 offtopic=$(ask "what is the best pasta recipe for dinner" "$WORK/offtopic.json")
 
-python3 - "$health" "$nokey" "$covered" "$offtopic" "$WORK" << 'PY'
+python3 - "$health" "$nokey" "$covered" "$offtopic" "$WORK" "$purge" << 'PY'
 import json
 import sys
 
-health, nokey, covered, offtopic, work = sys.argv[1:6]
+health, nokey, covered, offtopic, work, purge = sys.argv[1:7]
 problems = []
 
 
@@ -74,6 +75,7 @@ def load(name):
 
 
 check(health == "200", f"health answers 200 (got {health})")
+check(purge == "true", f"the log purge service is running (got {purge})")
 check(nokey == "401", f"a question without key is refused with 401 (got {nokey})")
 check(covered == "200", f"the covered question answers 200 (got {covered})")
 check(offtopic == "200", f"the off-topic question answers 200 (got {offtopic})")

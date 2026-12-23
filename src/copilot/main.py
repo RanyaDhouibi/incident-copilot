@@ -28,7 +28,16 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
 def create_app() -> FastAPI:
     settings = get_settings()
-    app = FastAPI(title=settings.app_name, version="0.1.0", lifespan=lifespan)
+    # The interactive documentation is for development: production does not publish it.
+    show_docs = settings.environment != "prod"
+    app = FastAPI(
+        title=settings.app_name,
+        version="0.1.0",
+        lifespan=lifespan,
+        docs_url="/docs" if show_docs else None,
+        redoc_url="/redoc" if show_docs else None,
+        openapi_url="/openapi.json" if show_docs else None,
+    )
     reader = [Depends(require_reader)]
     # Only the health routes are public. Everything else needs a key.
     app.include_router(health.router, prefix="/api/v1")
