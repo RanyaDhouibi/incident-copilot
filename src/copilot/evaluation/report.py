@@ -3,6 +3,7 @@ from dataclasses import asdict
 from statistics import median
 from typing import Any
 
+from copilot.evaluation.confidence import RESAMPLES, SEED, best_precision, bootstrap_intervals
 from copilot.evaluation.dataset import CATEGORIES
 from copilot.evaluation.metrics import QuestionScore, Summary, summarize
 from copilot.evaluation.runner import EvalReport, QuestionResult
@@ -42,6 +43,22 @@ def row(name: str, summary: Summary) -> str:
     )
 
 
+def interval_lines(report: EvalReport) -> list[str]:
+    """The 95% intervals of ALL and the best precision that these questions allow."""
+    answerable = answerable_results(report)
+    scores = [result.score for result in answerable if result.score is not None]
+    intervals = bootstrap_intervals(scores)
+    ceiling = best_precision([len(result.question.expected) for result in answerable], report.k)
+    return [
+        "",
+        f"95% intervals on ALL ({RESAMPLES} resamples of the questions, seed {SEED}):",
+        f"  recall {intervals.recall}  precision {intervals.precision}  "
+        f"mrr {intervals.mrr}  hit {intervals.hit_rate}",
+        f"Best possible precision at k={report.k}: {ceiling:.2f} "
+        "(every expected chunk found, nothing else returned)",
+    ]
+
+
 def format_report(report: EvalReport) -> str:
     overall = overall_summary(report)
     lines = [
@@ -51,6 +68,7 @@ def format_report(report: EvalReport) -> str:
     ]
     lines += [row(category, summary) for category, summary in summary_by_category(report).items()]
     lines.append(row("ALL", overall))
+    lines += interval_lines(report)
 
     misses = [
         result

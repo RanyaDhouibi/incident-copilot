@@ -517,3 +517,43 @@ Predictions for `python -m copilot.cli eval` (mode `codes`, 54 questions, k=5), 
 No decision depends on this: it is a reading aid. If the last prediction is right, the gain of
 `codes` over `vector` on recall cannot be told apart from noise by looking at one interval alone
 (a paired comparison would be stronger and is not done here).
+
+## E11 - Confidence intervals and precision ceiling: measured result
+
+Commands: `python -m copilot.cli eval` and `python -m copilot.cli eval --mode vector`, run once
+each, after the predictions above were committed. The method and the predictions have not changed.
+
+| Measure | Predicted | Measured (`codes`) |
+| --- | --- | --- |
+| Best possible precision at k=5 | 0.22 to 0.27 | 0.24 |
+| Recall, 95% interval | low 0.77 to 0.83, high 0.94 to 0.98 | [0.80, 0.95] |
+| Hit, 95% interval | low 0.84 to 0.90, high 0.98 or 1.00 | [0.86, 1.00] |
+| MRR, 95% interval | low 0.53 to 0.60, high 0.70 to 0.77 | [0.55, 0.75] |
+| Precision, 95% interval | width at most 0.08 | [0.18, 0.22] (width 0.04) |
+| Recall of `vector` (0.84) inside the `codes` interval | yes | yes |
+
+Predictions right: 6 of 6.
+
+Mode `vector` for comparison: recall 0.84 [0.75, 0.93], precision 0.20 [0.17, 0.22], MRR 0.61
+[0.51, 0.72], hit 0.90 [0.82, 0.98].
+
+Reading:
+
+- A precision of 0.20 is close to its ceiling (0.24): most questions have one or two expected
+  chunks, so five places cannot be filled with relevant chunks. Hit and recall are the numbers to
+  watch.
+- With 50 questions the recall of `codes` is known to about +-0.08 and its MRR to about +-0.10.
+- The gain of `codes` over `vector` (+0.04 recall) comes entirely from the category `error_code`
+  (0.80 to 0.90, about two questions). The two intervals overlap heavily. `codes` only changes the
+  questions that contain a code, so a paired comparison would be sharper than two intervals, but
+  two improved questions cannot reach significance either way. What justifies `codes` is its
+  mechanism (an exact code must be found exactly) and the absence of harm, not this gain.
+
+Limits:
+
+- The bootstrap measures the noise of drawing 50 questions. It does not measure the bias of a
+  synthetic corpus, of questions written by the author of the corpus, or of questions used to
+  develop the search: the true score on real documentation is probably lower.
+- The ceiling assumes that each expected section matches one chunk.
+- Per-category intervals are not printed: the categories have 4 to 20 questions.
+- The intervals of `codes` and `vector` are not paired.

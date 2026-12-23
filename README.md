@@ -123,6 +123,12 @@ kept in the record. Details, rules and limits: [`data/eval/README.md`](data/eval
 | `codes` (vector + error-code boost) | 0.88 | 0.20 | 0.65 | 0.94 | **adopted** |
 | `codes` + cross-encoder reranker | 0.89 | 0.21 | 0.69 | 0.92 | not adopted (rule failed) |
 
+How to read these numbers: precision looks low (0.20) because most questions have one or two
+expected chunks, so the best possible precision at k=5 on this set is 0.24. With 50 questions,
+the 95% interval of the recall of `codes` is [0.80, 0.95] and that of `vector` is [0.75, 0.93]:
+a gap of a few hundredths between two modes is within noise. Hit rate and recall are the
+numbers to watch.
+
 Keyword search (recall 0.65), hybrid fusion (0.78 against 0.84 for vector), a cap of chunks per
 document and a service boost were measured and rejected; their code was removed and is kept in the
 git tag `search-modes-experiments`. On a sealed set of 13 questions, `codes` scored recall 0.65
