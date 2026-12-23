@@ -4,6 +4,7 @@ from copilot.evaluation.answers import (
     changed_verdicts,
     classify_uncited,
     evaluate_answer,
+    failed_result,
     find_identifiers,
     measure,
     mentions_warning,
@@ -146,3 +147,14 @@ def test_two_runs_must_contain_the_same_questions():
     second = [{"question_id": "q2", "valid": True}]
     with pytest.raises(ValueError):
         changed_verdicts(first, second)
+
+
+def test_a_failed_call_is_counted_and_is_not_a_written_answer():
+    failed = failed_result(question("q1"), "the model service sent an empty reply")
+    good = evaluate_answer(question("q2"), make_answer("Check pods [1].", [hit()]))
+    measures = measure([failed, good])
+    assert measures.failed == 1
+    assert measures.answerable == 2
+    assert measures.written == 1
+    assert not failed.valid
+    assert failed.reason == "error"

@@ -20,6 +20,7 @@ from copilot.evaluation.answers import (
     QuestionResult,
     changed_verdicts,
     evaluate_answer,
+    failed_result,
     format_measures,
     measure,
 )
@@ -34,7 +35,12 @@ SOURCES_PER_ANSWER = 5
 
 
 def progress_line(result: QuestionResult, seconds: float) -> str:
-    status = "written" if result.written else f"abstained ({result.reason})"
+    if result.written:
+        status = "written"
+    elif result.reason == "error":
+        status = "FAILED (model service)"
+    else:
+        status = f"abstained ({result.reason})"
     return (
         f"{result.question_id:>4} {result.category:<17} {status:<26} "
         f"valid={result.valid!s:<5} {seconds:.1f}s"
@@ -56,10 +62,15 @@ def run(args: argparse.Namespace) -> int:
             service = AnswerService(search, llm, ABSTENTION_THRESHOLD)
             for question in questions:
                 begun = time.perf_counter()
-                answer = service.answer(question.question, SOURCES_PER_ANSWER)
-                result = evaluate_answer(question, answer)
+                try:
+                    answer = service.answer(question.question, SOURCES_PER_ANSWER)
+                    result = evaluate_answer(question, answer)
+                except LLMError as error:
+                    result = failed_result(question, str(error))
                 results.append(result)
                 print(progress_line(result, time.perf_counter() - begun), flush=True)
+                if result.reason == "error":
+                    print(f"       {result.text}", flush=True)
     except LLMError as error:
         print(f"Run aborted: {error}")
         return 1

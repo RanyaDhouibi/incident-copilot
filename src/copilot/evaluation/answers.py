@@ -133,6 +133,29 @@ def evaluate_answer(question: EvalQuestion, answer: Answer) -> QuestionResult:
     )
 
 
+def failed_result(question: EvalQuestion, message: str) -> QuestionResult:
+    """The model service failed on this question: nothing was written, nothing is valid."""
+    return QuestionResult(
+        question_id=question.id,
+        category=question.category,
+        answerable=question.answerable,
+        written=False,
+        reason="error",
+        valid=False,
+        cited=(),
+        invalid=(),
+        uncited=(),
+        cites_expected=False,
+        has_warning=False,
+        mentions_warning=False,
+        missing_identifiers=(),
+        missing_identifiers_straightened=(),
+        prompt_tokens=0,
+        completion_tokens=0,
+        text=message,
+    )
+
+
 @dataclass(frozen=True)
 class AnswerMeasures:
     answerable: int
@@ -150,6 +173,7 @@ class AnswerMeasures:
     bad_identifiers_straightened: int
     prompt_tokens: int
     completion_tokens: int
+    failed: int = 0
     uncited_kinds: dict[str, int] = field(default_factory=dict)
 
 
@@ -176,6 +200,7 @@ def measure(results: Sequence[QuestionResult]) -> AnswerMeasures:
         bad_identifiers_straightened=sum(1 for r in written if r.missing_identifiers_straightened),
         prompt_tokens=sum(r.prompt_tokens for r in results),
         completion_tokens=sum(r.completion_tokens for r in results),
+        failed=sum(1 for r in results if r.reason == "error"),
         uncited_kinds=dict(kinds),
     )
 
@@ -200,6 +225,7 @@ def format_measures(m: AnswerMeasures) -> str:
         f"M7 answers with an identifier not found verbatim: {share(m.bad_identifiers, m.written)}",
         f"   after replacing typographic hyphens: {straightened}",
         f"Tokens: prompt {m.prompt_tokens}, completion {m.completion_tokens}",
+        f"Calls that failed (model service error): {m.failed}",
     ]
     if m.uncited_kinds:
         kinds = ", ".join(f"{kind} {count}" for kind, count in sorted(m.uncited_kinds.items()))
