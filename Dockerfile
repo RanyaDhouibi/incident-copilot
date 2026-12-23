@@ -18,11 +18,21 @@ RUN uv sync --frozen --no-dev --no-install-project
 COPY src ./src
 RUN uv sync --frozen --no-dev
 
-ENV PATH="/app/.venv/bin:$PATH"
+# 3) Migrations et corpus : le conteneur peut construire sa propre base.
+COPY alembic.ini ./
+COPY alembic ./alembic
+COPY data/corpus ./data/corpus
+COPY data/eval ./data/eval
+
+ENV PATH="/app/.venv/bin:$PATH" \
+    EMBEDDING_CACHE_DIR=/app/models
 
 # Ne pas exécuter en root dans le conteneur
-RUN useradd --create-home appuser
+RUN useradd --create-home appuser && mkdir /app/models && chown appuser /app/models
 USER appuser
+
+# 4) Les modèles sont téléchargés ici, une fois : le conteneur démarre sans réseau.
+RUN python -m copilot.providers.warmup
 
 EXPOSE 8000
 CMD ["uvicorn", "copilot.main:create_app", "--factory", "--host", "0.0.0.0", "--port", "8000"]
