@@ -181,8 +181,8 @@ Result: N = 5 (q01, q34, q37, q38, q51). Not a single one of the 54 questions ch
 recall or rank. Subset MRR 0.667 -> 0.667, subset recall 0.900 -> 0.900.
 Verdict: **not adopted**. `codes` stays the default. On this corpus the semantic ranking
 already brings back the chunks of a service named in the question, so the extra vote moves
-nothing. The mode stays in the code as an optional, documented mode (to be reviewed during
-the E10 clean-up).
+nothing. The mode was removed from the code in E10 (see "E10 - search modes removed" at the end
+of this file).
 
 ### Sealed set (sealed-e6.yaml), measured once, for information only
 
@@ -479,3 +479,18 @@ What this result does not show:
 - A case that is not measured: after `index --rebuild`, which clears the embeddings and computes
   them again, the old index entries stay in the index until they are cleaned up. Measure again
   after a rebuild, and after the corpus grows.
+
+## E10 - search modes removed
+
+Four things measured earlier were removed from the code, because the rules of E5 and E6
+rejected them and nothing else used them: the modes `keyword`, `hybrid` and `entities`, and
+the cap of chunks per document (`--max-per-document`). Only `vector` (the baseline) and
+`codes` (the default) remain; `--mode` and the `mode` field of the API accept only these two.
+
+The result files of this directory are kept as history. To rerun a removed measurement, use
+the git tag `search-modes-experiments`, the last commit that has every mode:
+
+    git checkout search-modes-experiments
+    python -m copilot.cli eval --mode hybrid
+
+With the current code, a result for a removed mode cannot be reproduced.

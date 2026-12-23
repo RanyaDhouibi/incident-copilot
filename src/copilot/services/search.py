@@ -5,19 +5,20 @@ from sqlalchemy.orm import Session
 
 from copilot.providers.embeddings import EmbeddingProvider
 from copilot.providers.rerankers import Reranker
-from copilot.rag.diversity import cap_per_document
 from copilot.rag.embedding_text import embedding_text
-from copilot.rag.entities import extract_services
 from copilot.rag.freshness import stale_warning
 from copilot.rag.fusion import reciprocal_rank_fusion
 from copilot.rag.keywords import build_tsquery, extract_codes
 from copilot.repositories.chunks import ChunkRepository, SimilarChunk
 
-SearchMode = Literal["vector", "keyword", "hybrid", "codes", "entities"]
+# The modes keyword, hybrid and entities, and a cap of chunks per document, were measured,
+# rejected by the rules of E5 and E6, and removed in E10. They are in the git tag
+# search-modes-experiments (see data/eval/README.md).
+SearchMode = Literal["vector", "codes"]
 SEARCH_MODES = get_args(SearchMode)
 # Chosen by the pre-registered rule of E5 (see data/eval/README.md).
 DEFAULT_MODE: SearchMode = "codes"
-CANDIDATES = 20  # how many chunks a fusion, a cap or a reranking works on
+CANDIDATES = 20  # how many chunks a fusion or a reranking works on
 
 
 @dataclass(frozen=True)
@@ -49,7 +50,6 @@ class SearchService:
         service: str | None = None,
         mode: str = DEFAULT_MODE,
         doc_type: str | None = None,
-        max_per_document: int | None = None,
         rerank: bool = False,
         blend: bool = False,
     ) -> list[SearchHit]:
@@ -57,30 +57,19 @@ class SearchService:
             raise ValueError("the question must not be empty")
         if mode not in SEARCH_MODES:
             raise ValueError(f"unknown search mode: {mode}")
-        if max_per_document is not None and max_per_document < 1:
-            raise ValueError("the cap per document must be at least 1")
         if rerank and self.reranker is None:
             raise ValueError("no reranker is configured")
         if blend and not rerank:
             raise ValueError("blend only makes sense together with rerank")
-        # A cap or a reranking works on more candidates than the final answer.
-        needs_pool = rerank or max_per_document is not None
-        wanted = max(limit, CANDIDATES) if needs_pool else limit
-        if mode == "keyword":
-            found = self.chunks.search_keywords(build_tsquery(query), wanted, service, doc_type)
-        elif mode == "hybrid":
-            found = self.hybrid(query, wanted, service, doc_type)
-        elif mode == "codes":
+        # A reranking works on more candidates than the final answer.
+        wanted = max(limit, CANDIDATES) if rerank else limit
+        if mode == "codes":
             found = self.with_codes(query, wanted, service, doc_type)
-        elif mode == "entities":
-            found = self.with_entities(query, wanted, service, doc_type)
         else:
             vector = self.provider.embed_query(query)
             found = self.chunks.search_similar(
                 vector, limit=wanted, service=service, doc_type=doc_type
             )
-        if max_per_document is not None:
-            found = cap_per_document(found, lambda item: item.source_path, max_per_document)
         hits = [
             SearchHit(
                 chunk_id=item.chunk.id,
@@ -135,67 +124,6 @@ class SearchService:
             warning = stale_warning(hit.meta, releases)
             marked.append(replace(hit, warning=warning.message if warning else None))
         return marked
-
-    def hybrid(
-        self, query: str, limit: int, service: str | None, doc_type: str | None = None
-    ) -> list[SimilarChunk]:
-        """Both searches merged by rank. Measured in E5, not adopted. The score is the fusion."""
-        pool = max(limit, CANDIDATES)
-        vector = self.provider.embed_query(query)
-        by_meaning = self.chunks.search_similar(
-            vector, limit=pool, service=service, doc_type=doc_type
-        )
-        by_words = self.chunks.search_keywords(build_tsquery(query), pool, service, doc_type)
-
-        by_id = {item.chunk.id: item for item in by_words}
-        by_id.update({item.chunk.id: item for item in by_meaning})
-        ranking = reciprocal_rank_fusion(
-            [
-                [item.chunk.id for item in by_meaning],
-                [item.chunk.id for item in by_words],
-            ]
-        )
-        return [replace(by_id[chunk_id], score=score) for chunk_id, score in ranking[:limit]]
-
-    def with_entities(
-        self, query: str, limit: int, service: str | None, doc_type: str | None = None
-    ) -> list[SimilarChunk]:
-        """Like `with_codes`, and also favour the chunks of the one service the question names.
-
-        A question that names two services, or that already has a service filter, gets no
-        service boost. Without a code or a service, this is exactly the vector search.
-        """
-        vector = self.provider.embed_query(query)
-        codes = extract_codes(query)
-        named = [] if service is not None else extract_services(query, self.chunks.list_services())
-        if not codes and len(named) != 1:
-            return self.chunks.search_similar(
-                vector, limit=limit, service=service, doc_type=doc_type
-            )
-
-        pool = max(limit, CANDIDATES)
-        rankings = [
-            self.chunks.search_similar(vector, limit=pool, service=service, doc_type=doc_type)
-        ]
-        if codes:
-            rankings.append(
-                self.chunks.search_similar(
-                    vector,
-                    limit=pool,
-                    service=service,
-                    tsquery=build_tsquery(" ".join(codes)),
-                    doc_type=doc_type,
-                )
-            )
-        if len(named) == 1:
-            rankings.append(
-                self.chunks.search_similar(vector, limit=pool, service=named[0], doc_type=doc_type)
-            )
-        by_id: dict[int, SimilarChunk] = {}
-        for found in reversed(rankings):
-            by_id.update({item.chunk.id: item for item in found})
-        ranking = reciprocal_rank_fusion([[item.chunk.id for item in r] for r in rankings])
-        return [by_id[chunk_id] for chunk_id, _ in ranking[:limit]]
 
     def with_codes(
         self, query: str, limit: int, service: str | None, doc_type: str | None = None

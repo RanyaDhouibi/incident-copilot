@@ -61,39 +61,6 @@ class ChunkRepository:
         )
         return list(self.session.scalars(statement))
 
-    def search_keywords(
-        self,
-        tsquery: str,
-        limit: int = 5,
-        service: str | None = None,
-        doc_type: str | None = None,
-    ) -> list[SimilarChunk]:
-        """The chunks that contain the words of a full text query, among current versions.
-
-        The title path is indexed with the content. The score is PostgreSQL's cover density
-        rank: it orders the results, but it cannot be compared with a cosine similarity.
-        """
-        if not tsquery:
-            return []
-        query = func.to_tsquery(literal_column("'english'"), tsquery)
-        rank = func.ts_rank_cd(Chunk.tsv, query)
-        statement = (
-            select(Chunk, Document.source_path, rank.label("rank"))
-            .join(DocumentVersion, Chunk.version_id == DocumentVersion.id)
-            .join(Document, DocumentVersion.document_id == Document.id)
-            .where(DocumentVersion.is_current.is_(True), Chunk.tsv.op("@@")(query))
-            .order_by(rank.desc(), Chunk.id)
-            .limit(limit)
-        )
-        if service is not None:
-            statement = statement.where(Chunk.meta.contains({"service": service}))
-        if doc_type is not None:
-            statement = statement.where(Chunk.meta.contains({"doc_type": doc_type}))
-        return [
-            SimilarChunk(chunk=chunk, source_path=source_path, score=float(score))
-            for chunk, source_path, score in self.session.execute(statement)
-        ]
-
     def list_releases(self) -> list[Release]:
         """The release changelog entries of the current versions, oldest first."""
         statement = (
@@ -115,16 +82,6 @@ class ChunkRepository:
             if needed <= meta.keys()
         ]
         return sorted(releases, key=lambda r: (r.release_date, r.service, r.version))
-
-    def list_services(self) -> list[str]:
-        """The services named in the metadata of the current chunks."""
-        service = Chunk.meta["service"].astext
-        statement = (
-            select(service)
-            .join(DocumentVersion, Chunk.version_id == DocumentVersion.id)
-            .where(DocumentVersion.is_current.is_(True), service.is_not(None))
-        )
-        return sorted(set(self.session.scalars(statement)))
 
     def clear_embeddings(self) -> int:
         """Forget every stored embedding, so that they are all computed again."""
