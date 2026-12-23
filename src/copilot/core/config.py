@@ -24,6 +24,8 @@ class Settings(BaseSettings):
     # Prices in US dollars per million tokens. They stay 0 for the scripted mock.
     llm_input_price_per_million: float = 0.0
     llm_output_price_per_million: float = 0.0
+    # Load the models when the API starts, instead of on the first request.
+    preload_models: bool = False
 
 
 @lru_cache
