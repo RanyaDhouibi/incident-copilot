@@ -81,7 +81,6 @@ def print_hits(session: Session, provider: EmbeddingProvider, args: argparse.Nam
         args.service,
         mode=args.mode,
         doc_type=args.doc_type,
-        max_per_document=args.max_per_document,
         rerank=args.rerank,
         blend=args.blend,
     )
@@ -162,7 +161,6 @@ def evaluate(session: Session, provider: EmbeddingProvider, args: argparse.Names
             text,
             limit,
             mode=args.mode,
-            max_per_document=args.max_per_document,
             rerank=args.rerank,
             blend=args.blend,
         ),
@@ -261,7 +259,6 @@ def build_parser() -> argparse.ArgumentParser:
     search_parser.add_argument("--service")
     search_parser.add_argument("--doc-type")
     search_parser.add_argument("--mode", choices=SEARCH_MODES, default=DEFAULT_MODE)
-    search_parser.add_argument("--max-per-document", type=int, default=None)
     search_parser.add_argument("--rerank", action="store_true")
     search_parser.add_argument("--blend", action="store_true")
 
@@ -278,7 +275,6 @@ def build_parser() -> argparse.ArgumentParser:
     eval_parser.add_argument("--questions", type=Path, default=DEFAULT_QUESTIONS)
     eval_parser.add_argument("--k", type=int, default=5)
     eval_parser.add_argument("--mode", choices=SEARCH_MODES, default=DEFAULT_MODE)
-    eval_parser.add_argument("--max-per-document", type=int, default=None)
     eval_parser.add_argument("--rerank", action="store_true")
     eval_parser.add_argument("--blend", action="store_true")
     eval_parser.add_argument("--output", type=Path)
