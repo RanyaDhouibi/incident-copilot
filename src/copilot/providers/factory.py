@@ -8,6 +8,7 @@ from copilot.providers.embeddings import (
 )
 from copilot.providers.extractive import ExtractiveLLM
 from copilot.providers.llm import LLMProvider, MockLLM
+from copilot.providers.openai_compatible import OpenAICompatibleLLM
 from copilot.providers.rerankers import FakeReranker, FastEmbedReranker, Reranker
 
 
@@ -31,10 +32,21 @@ def get_reranker() -> Reranker:
 
 @lru_cache
 def get_llm() -> LLMProvider:
-    """The answer writer chosen in the settings (no real language model yet)."""
+    """The answer writer chosen in the settings."""
     settings = get_settings()
     if settings.llm_provider == "mock":
         return MockLLM()
     if settings.llm_provider == "extractive":
         return ExtractiveLLM()
+    if settings.llm_provider == "openai_compatible":
+        if settings.llm_api_key is None:
+            raise ValueError("LLM_API_KEY is required when LLM_PROVIDER=openai_compatible")
+        if not settings.llm_model:
+            raise ValueError("LLM_MODEL is required when LLM_PROVIDER=openai_compatible")
+        return OpenAICompatibleLLM(
+            settings.llm_base_url,
+            settings.llm_model,
+            settings.llm_api_key.get_secret_value(),
+            timeout=settings.llm_timeout_seconds,
+        )
     raise ValueError(f"unknown llm provider: {settings.llm_provider}")
