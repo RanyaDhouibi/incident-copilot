@@ -2,7 +2,7 @@ import math
 import time
 from typing import Annotated, Any, Literal
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field, StringConstraints
 from sqlalchemy.orm import Session
 
@@ -14,7 +14,7 @@ from copilot.api.deps import (
 )
 from copilot.db.session import get_db
 from copilot.providers.embeddings import EmbeddingProvider
-from copilot.providers.llm import LLMProvider
+from copilot.providers.llm import LLMError, LLMProvider
 from copilot.providers.rerankers import Reranker
 from copilot.repositories.answers import AnswerRecord, AnswerRepository
 from copilot.services.answering import Answer, AnswerService
@@ -158,7 +158,11 @@ def to_record(request: AnswerRequest, result: Answer, model: str, latency_ms: in
     )
 
 
-@router.post("/answer", response_model=AnswerResponse)
+@router.post(
+    "/answer",
+    response_model=AnswerResponse,
+    responses={502: {"description": "The language model service failed."}},
+)
 def answer(
     request: AnswerRequest,
     db: Session = Depends(get_db),
@@ -169,7 +173,10 @@ def answer(
 ) -> AnswerResponse:
     service = AnswerService(SearchService(db, provider, reranker), llm, threshold)
     started = time.perf_counter()
-    result = service.answer(request.query, request.limit, request.service, request.doc_type)
+    try:
+        result = service.answer(request.query, request.limit, request.service, request.doc_type)
+    except LLMError as error:
+        raise HTTPException(status_code=502, detail=str(error)) from None
     latency_ms = round((time.perf_counter() - started) * 1000)
     answer_id = AnswerRepository(db).add(to_record(request, result, llm.name, latency_ms))
     db.commit()

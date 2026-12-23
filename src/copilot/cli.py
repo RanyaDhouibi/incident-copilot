@@ -19,7 +19,7 @@ from copilot.evaluation.report import format_comparison, format_report, report_t
 from copilot.evaluation.runner import run_evaluation
 from copilot.providers.embeddings import EmbeddingProvider
 from copilot.providers.factory import get_embedding_provider, get_llm, get_reranker
-from copilot.providers.llm import MockLLM
+from copilot.providers.llm import LLMError, MockLLM
 from copilot.repositories.api_keys import ApiKeyRepository
 from copilot.services.answering import ABSTENTION_THRESHOLD, Answer, AnswerService
 from copilot.services.api_keys import ROLES, generate_key, hash_key
@@ -119,6 +119,8 @@ def print_answer(answer: Answer, threshold: float, llm_name: str) -> None:
         print("\n(Mock model: this text is scripted, it is not a real answer.)")
     elif llm_name == "extractive":
         print("\n(Extractive answer: sentences copied from the sources, nothing is generated.)")
+    elif llm_name == "openai_compatible":
+        print("\n(Answer written by a language model reached over an API.)")
     check = answer.check
     if check is not None and not answer.abstained:
         if answer.verified:
@@ -145,7 +147,10 @@ def answer_question(
     search = SearchService(session, provider, get_reranker())
     llm = MockLLM([args.mock_reply]) if args.mock_reply else get_llm()
     service = AnswerService(search, llm, args.threshold)
-    answer = service.answer(args.query, args.limit, args.service, args.doc_type)
+    try:
+        answer = service.answer(args.query, args.limit, args.service, args.doc_type)
+    except LLMError as error:
+        raise SystemExit(f"Error: {error}") from None
     if args.show_prompt:
         for message in build_messages(args.query, answer.sources):
             print(f"--- {message.role}\n{message.content}\n")
