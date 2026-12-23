@@ -48,5 +48,6 @@ def get_llm() -> LLMProvider:
             settings.llm_model,
             settings.llm_api_key.get_secret_value(),
             timeout=settings.llm_timeout_seconds,
+            max_tokens=settings.llm_max_tokens,
         )
     raise ValueError(f"unknown llm provider: {settings.llm_provider}")

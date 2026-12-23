@@ -77,6 +77,7 @@ def run(args: argparse.Namespace) -> int:
             "seconds": round(time.perf_counter() - started),
             "threshold": ABSTENTION_THRESHOLD,
             "sources_per_answer": SOURCES_PER_ANSWER,
+            "max_tokens": settings.llm_max_tokens,
         }
         payload = {
             "meta": meta,

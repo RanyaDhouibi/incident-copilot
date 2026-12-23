@@ -219,3 +219,26 @@ def test_a_network_error_gives_up_after_the_retries():
         make(transport, sleeps, max_retries=2).complete(MESSAGES)
     assert len(transport.requests) == 3
     assert sleeps == [2.0, 4.0]
+
+
+def test_an_empty_reply_says_why_it_is_empty():
+    reply_body = {"choices": [{"message": {"content": ""}, "finish_reason": "length"}]}
+    body = json.dumps(reply_body).encode()
+    with pytest.raises(LLMError, match="finish reason: length"):
+        make(FakeTransport(body)).complete(MESSAGES)
+
+
+def test_the_token_limit_comes_from_the_settings(monkeypatch):
+    settings = Settings(
+        _env_file=None,
+        llm_provider="openai_compatible",
+        llm_model="m-1",
+        llm_api_key=KEY,
+        llm_max_tokens=1234,
+    )
+    monkeypatch.setattr(factory, "get_settings", lambda: settings)
+    factory.get_llm.cache_clear()
+    try:
+        assert factory.get_llm().max_tokens == 1234
+    finally:
+        factory.get_llm.cache_clear()

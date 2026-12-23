@@ -124,11 +124,13 @@ class OpenAICompatibleLLM:
     def _parse(self, body: bytes) -> LLMResponse:
         try:
             data = json.loads(body)
-            text = data["choices"][0]["message"]["content"]
+            choice = data["choices"][0]
+            text = choice["message"]["content"]
         except (ValueError, KeyError, IndexError, TypeError):
             raise LLMError("the model service sent a reply that cannot be read") from None
         if not isinstance(text, str) or not text.strip():
-            raise LLMError("the model service sent an empty reply")
+            finish = choice.get("finish_reason")
+            raise LLMError(f"the model service sent an empty reply (finish reason: {finish})")
         usage = data.get("usage") or {}
         return LLMResponse(
             text.strip(),

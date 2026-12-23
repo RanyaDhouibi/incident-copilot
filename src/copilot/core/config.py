@@ -28,6 +28,8 @@ class Settings(BaseSettings):
     llm_model: str = ""
     llm_api_key: SecretStr | None = None
     llm_timeout_seconds: float = 60.0
+    # A reasoning model spends part of this on its thinking before it writes the answer.
+    llm_max_tokens: int = 2000
     # Prices in US dollars per million tokens. They stay 0 for the scripted mock.
     llm_input_price_per_million: float = 0.0
     llm_output_price_per_million: float = 0.0
