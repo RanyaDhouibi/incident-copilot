@@ -494,3 +494,26 @@ the git tag `search-modes-experiments`, the last commit that has every mode:
     python -m copilot.cli eval --mode hybrid
 
 With the current code, a result for a removed mode cannot be reproduced.
+
+## E11 - Confidence intervals and precision ceiling: predictions (written before the measurement)
+
+Why: with 50 answerable questions, a difference of 0.02 or 0.04 between two searches may be
+noise, and a precision of 0.20 looks low without context. `eval` will print a 95% interval for
+ALL (bootstrap over the questions: 2000 resamples with replacement, fixed seed 0, percentile
+method) and the best possible precision at k (for each question, min(number of expected chunks,
+k) / k, averaged). The ceiling assumes that each expected section matches one chunk.
+
+Predictions for `python -m copilot.cli eval` (mode `codes`, 54 questions, k=5), before it is run:
+
+| Measure | Predicted |
+| --- | --- |
+| Best possible precision at k=5 | between 0.22 and 0.27 |
+| Recall, 95% interval | low 0.77 to 0.83, high 0.94 to 0.98 |
+| Hit, 95% interval | low 0.84 to 0.90, high 0.98 or 1.00 |
+| MRR, 95% interval | low 0.53 to 0.60, high 0.70 to 0.77 |
+| Precision, 95% interval | width at most 0.08 |
+| Recall of mode `vector` (0.84) | inside the recall interval of `codes` |
+
+No decision depends on this: it is a reading aid. If the last prediction is right, the gain of
+`codes` over `vector` on recall cannot be told apart from noise by looking at one interval alone
+(a paired comparison would be stronger and is not done here).
