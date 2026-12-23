@@ -201,3 +201,21 @@ def test_the_key_is_hidden_when_the_settings_are_printed():
     settings = Settings(_env_file=None, llm_api_key=KEY)
     assert KEY not in repr(settings)
     assert KEY not in str(settings)
+
+
+def test_a_timeout_is_retried_then_succeeds():
+    transport = FakeTransport(TimeoutError("timed out"), reply())
+    sleeps: list[float] = []
+    response = make(transport, sleeps).complete(MESSAGES)
+    assert response.text == "Use [1]."
+    assert len(transport.requests) == 2
+    assert sleeps == [2.0]
+
+
+def test_a_network_error_gives_up_after_the_retries():
+    transport = FakeTransport(urllib.error.URLError("no route"))
+    sleeps: list[float] = []
+    with pytest.raises(LLMError, match="could not reach"):
+        make(transport, sleeps, max_retries=2).complete(MESSAGES)
+    assert len(transport.requests) == 3
+    assert sleeps == [2.0, 4.0]

@@ -115,6 +115,9 @@ class OpenAICompatibleLLM:
                     continue
                 raise LLMError(describe_http_error(error.code)) from None
             except OSError as error:
+                if attempt < self.max_retries:
+                    self.sleep(min(2.0 ** (attempt + 1), MAX_RETRY_WAIT))
+                    continue
                 raise LLMError(f"could not reach the model service ({error})") from None
         raise LLMError("the model service did not answer")
 
