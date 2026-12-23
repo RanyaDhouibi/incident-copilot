@@ -211,3 +211,7 @@ Useful commands: `search`, `answer`, `eval` (search quality), `injection-eval`, 
 | `docs/security.md` | security model and its limits |
 | `scripts/smoke_test.sh` | start the demo and check two answers (run by the CI) |
 | `docker-compose.yml`, `docker-compose.dev.yml` | demo, and development with reload |
+
+## License
+
+MIT, see [LICENSE](LICENSE).
