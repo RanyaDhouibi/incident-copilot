@@ -38,6 +38,15 @@ def retry_wait(error: urllib.error.HTTPError, attempt: int) -> float:
     return min(max(seconds, 0.0), MAX_RETRY_WAIT)
 
 
+def requested_wait(error: urllib.error.HTTPError) -> float | None:
+    """The Retry-After sent by the service, in seconds, if it sent a number."""
+    value = error.headers.get("Retry-After") if error.headers else None
+    try:
+        return float(value) if value is not None else None
+    except ValueError:
+        return None
+
+
 def describe_http_error(status: int) -> str:
     if status in (401, 403):
         return f"the model service refused the request (HTTP {status}); check LLM_API_KEY"
@@ -110,10 +119,15 @@ class OpenAICompatibleLLM:
             try:
                 return self.transport(request, self.timeout)
             except urllib.error.HTTPError as error:
-                if error.code in RETRY_STATUSES and attempt < self.max_retries:
+                asked = requested_wait(error)
+                too_long = asked is not None and asked > MAX_RETRY_WAIT
+                if error.code in RETRY_STATUSES and not too_long and attempt < self.max_retries:
                     self.sleep(retry_wait(error, attempt))
                     continue
-                raise LLMError(describe_http_error(error.code)) from None
+                message = describe_http_error(error.code)
+                if too_long:
+                    message += f" (it asks to wait {asked:.0f} seconds)"
+                raise LLMError(message) from None
             except OSError as error:
                 if attempt < self.max_retries:
                     self.sleep(min(2.0 ** (attempt + 1), MAX_RETRY_WAIT))

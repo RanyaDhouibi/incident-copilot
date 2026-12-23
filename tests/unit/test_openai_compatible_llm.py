@@ -242,3 +242,25 @@ def test_the_token_limit_comes_from_the_settings(monkeypatch):
         assert factory.get_llm().max_tokens == 1234
     finally:
         factory.get_llm.cache_clear()
+
+
+def test_a_long_requested_wait_fails_at_once():
+    import email.message
+    import urllib.error
+
+    headers = email.message.Message()
+    headers["Retry-After"] = "864"
+    calls: list[float] = []
+    sleeps: list[float] = []
+
+    def transport(request, timeout):
+        calls.append(timeout)
+        raise urllib.error.HTTPError("https://example.test", 429, "limit", headers, None)
+
+    llm = OpenAICompatibleLLM(
+        "https://example.test", "model", "key", transport=transport, sleep=sleeps.append
+    )
+    with pytest.raises(LLMError, match="wait 864 seconds"):
+        llm.complete([])
+    assert len(calls) == 1
+    assert sleeps == []
