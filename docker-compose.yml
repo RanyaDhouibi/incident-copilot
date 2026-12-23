@@ -50,6 +50,7 @@ services:
     environment:
       <<: *database
       PRELOAD_MODELS: "true"
+      LLM_PROVIDER: extractive
     depends_on:
       db:
         condition: service_healthy

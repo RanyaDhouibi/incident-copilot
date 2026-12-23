@@ -19,8 +19,9 @@ class Settings(BaseSettings):
     # The reranker reads a question and a passage together. Cached like the embeddings.
     reranker_provider: Literal["fastembed", "fake"] = "fastembed"
     reranker_model: str = "Xenova/ms-marco-MiniLM-L-6-v2"
-    # The language model that writes answers. "mock" is scripted and needs nothing.
-    llm_provider: Literal["mock"] = "mock"
+    # Who writes answers. "mock" is scripted. "extractive" copies sentences from the sources.
+    # Neither is a language model.
+    llm_provider: Literal["mock", "extractive"] = "mock"
     # Prices in US dollars per million tokens. They stay 0 for the scripted mock.
     llm_input_price_per_million: float = 0.0
     llm_output_price_per_million: float = 0.0
