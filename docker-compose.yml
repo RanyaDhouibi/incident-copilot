@@ -1,3 +1,18 @@
+# Démonstration : docker compose up -d --build
+# Développement (rechargement à chaud) :
+#   docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d
+
+x-app: &app
+  build: .
+  image: incident-copilot
+  env_file:
+    - path: .env
+      required: false
+
+x-database: &database
+  # Dans le réseau Compose, l'hôte est "db", pas "localhost"
+  DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-copilot}:${POSTGRES_PASSWORD:-copilot}@db:5432/${POSTGRES_DB:-copilot}
+
 services:
   db:
     image: pgvector/pgvector:pg16
@@ -15,26 +30,40 @@ services:
       timeout: 3s
       retries: 10
 
-  api:
-    build: .
-    env_file: .env
+  # Lancé une fois : crée les tables, charge le corpus, calcule les vecteurs manquants.
+  # Les trois commandes sont rejouables sans effet de bord.
+  init:
+    <<: *app
     environment:
-      # Dans le réseau Compose, l'hôte est "db", pas "localhost"
-      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-copilot}:${POSTGRES_PASSWORD:-copilot}@db:5432/${POSTGRES_DB:-copilot}
+      <<: *database
+    command: >
+      sh -c "alembic upgrade head
+      && python -m copilot.cli ingest --corpus data/corpus
+      && python -m copilot.cli index"
     depends_on:
       db:
         condition: service_healthy
+    restart: "no"
+
+  api:
+    <<: *app
+    environment:
+      <<: *database
+      PRELOAD_MODELS: "true"
+      LLM_PROVIDER: extractive
+    depends_on:
+      db:
+        condition: service_healthy
+      init:
+        condition: service_completed_successfully
     ports:
       - "8000:8000"
-    # Mode développement : rechargement à chaud + code monté
-    command: uvicorn copilot.main:create_app --factory --host 0.0.0.0 --port 8000 --reload
-    volumes:
-      - ./src:/app/src
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/v1/health')"]
       interval: 10s
       timeout: 3s
       retries: 5
+      start_period: 30s
 
 volumes:
   pgdata:

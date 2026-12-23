@@ -9,6 +9,7 @@ from copilot.api.v1 import answer, feedback, health, incidents, search, usage
 from copilot.core.config import get_settings
 from copilot.core.logging import setup_logging
 from copilot.db.session import dispose_engine
+from copilot.providers.warmup import warm_up
 
 logger = logging.getLogger(__name__)
 
@@ -18,6 +19,8 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     settings = get_settings()
     setup_logging(settings.log_level)
     logger.info("Starting %s (env=%s)", settings.app_name, settings.environment)
+    if settings.preload_models:
+        warm_up()
     yield
     dispose_engine()
     logger.info("Shutdown complete")
