@@ -55,7 +55,7 @@ Two question sets were used. The first one has 48 questions (44 answerable), the
 - On the sealed questions `codes` did no harm and improved one rank (q54). The recall gain comes
   from q46 and q48, which were seen while designing the mode.
 - The cap per document was predicted to fail. It failed more clearly than expected: relevant
-  chunks often come in groups from the same document. The parameter stays, off by default.
+  chunks often come in groups from the same document. The parameter was removed in E10.
 - Still missed with `codes`: q08 (vocabulary: "slow" vs "latency"), q12, q50 (right document,
   wrong section), q29, q31, q34 (second expected section missing), q33 (wide expected set),
   q35 (stale runbook ahead of its changelog entry).
@@ -232,7 +232,7 @@ stays useless for this purpose.
 | `codes` mode | default (unchanged) |
 | Reranker | optional, off by default, CLI only (`--rerank`), default question open |
 | Blend | rejected |
-| `entities` mode | optional, off, not adopted |
+| `entities` mode | not adopted, removed in E10 |
 | Query rewriting | abandoned for E6, to revisit with an LLM in E7 |
 | Abstention | E7: reranker score gate + generator instruction |
 
@@ -327,7 +327,7 @@ but in the other order than I wrote it), PM-2026-036 first for the second (true)
 incidents anyway for the third (true).
 
 Answer endpoint: the first request of a new process loads the embedding and reranking
-models, and measured between 3.6 s and 20 s. To be solved in E10 by loading them at start.
+models, and measured between 3.6 s and 20 s. Solved in E10 by loading them at start (`PRELOAD_MODELS`, set by the demo compose).
 
 ### Limits
 
