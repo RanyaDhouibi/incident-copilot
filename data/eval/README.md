@@ -557,3 +557,70 @@ Limits:
 - The ceiling assumes that each expected section matches one chunk.
 - Per-category intervals are not printed: the categories have 4 to 20 questions.
 - The intervals of `codes` and `vector` are not paired.
+
+## E12 - A real language model: rules and predictions (written before the measurement)
+
+Until now only a scripted mock and the extractive writer existed. This step adds a real model
+and measures what the README listed as "not measured". Nothing below may be changed after the
+first run. The checker, the prompt and the abstention gate are not touched between this text
+and the first run.
+
+Setup: `openai/gpt-oss-20b` through Groq (OpenAI-compatible API, free tier), temperature 0,
+5 sources per question, abstention threshold -1.0. The 54 development questions are used. They
+shaped the search, so the scores are optimistic. One run per measure, plus a second run for M8.
+The model name and the date are written next to the result: a hosted model can change.
+
+One first try on a single question (not a measurement) already showed 5 statements flagged as
+uncited: a bold title, a line that announces the next line, the first sentence of a step, and
+the two sentences of the freshness note. The predictions below take that into account.
+
+### Measures
+
+| Id | Definition |
+| --- | --- |
+| M1 | Answerable questions that get a written answer (not abstained), out of 50 |
+| M2 | Share of written answers whose citation check is valid |
+| M3 | Written answers that cite a number matching no source |
+| M4 | Share of written answers that cite at least one expected section |
+| M5 | Unanswerable questions that get a written answer |
+| M6 | Share of written answers, with a stale-warned source among the 5, that mention the warning (fixed list of phrases, committed before the run) |
+| M7 | Share of written answers with at least one identifier (a code such as ORD-5101, or text between backticks) that is not found verbatim in the sources shown to the model; also with typographic hyphens replaced by "-" |
+| M8 | Questions whose M2 verdict changes between two runs |
+
+Faithfulness is read by a person: 20 written answers drawn with a fixed seed after the run,
+each judged "supported", "partly supported" or "not supported" against its sources.
+
+### Predictions
+
+| Id | Predicted |
+| --- | --- |
+| M1 | 43 to 49 of 50 |
+| M2 | 15% to 55% |
+| M3 | 0 to 2 |
+| M4 | 55% to 80% |
+| M5 | 0 or 1 |
+| M6 | 60% to 95% |
+| M7 | 10% to 40%, and 5% to 25% after the hyphen replacement |
+| M8 | 0 to 5 |
+| Cost | 60,000 to 110,000 tokens per run, 4 to 20 minutes |
+| Faithfulness | at least 14 of 20 "supported" |
+
+### Decision rule
+
+1. The first run is the baseline. It is reported as measured, whatever the numbers are.
+2. If M2 is below 70%, an optimization step is justified. Allowed changes: the wording of the
+   prompt, and checker rules that can be justified without looking at scores (for example, a
+   title or a line that announces the next line is not a claim).
+3. Each change is evaluated on a NEW set of at least 15 questions, written before looking at
+   any answer. The development set is not used to choose between variants.
+4. A change is kept only if, on the new set, M2 rises by 15 points or more, M4 falls by no more
+   than 5 points, and no unanswerable question gets a written answer. Otherwise it is rejected
+   and recorded as a negative result.
+
+### Limits known in advance
+
+- Development questions, one model, one provider, one period: the numbers describe this
+  setup, not "language models".
+- Temperature 0 does not guarantee identical outputs on a hosted service (this is what M8 shows).
+- M6 and M7 are heuristics. The faithfulness sample is small (20 answers).
+- The corpus is synthetic and written by one author.
