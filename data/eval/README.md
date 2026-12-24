@@ -758,3 +758,17 @@ Recall did not rise (rule: +0.05) and hit is lower; only MRR passed. By category
 for similar_incident (0.50 to 1.00) and down for symptom (0.67 to 0.50) and service_confusion
 (0.67 to 0.33), on 3 to 6 questions each. `codes` keeps its place. On these new questions its
 recall is 0.79, below the 0.88 of the development questions that were used to choose it.
+
+## E15: complete a procedure? (rule written before the measure)
+
+Idea, taken from the misses of E14: the search often finds the Diagnosis of a symptom without
+its Mitigation, or the reverse. `scripts/eval_pairs.py` puts the other half right after the one
+found, for the first 1, the first 2 or all 5 results; k stays 5.
+
+A variant is chosen on `questions.yaml`: recall above `codes`, MRR and hit not lower; the highest
+recall wins, a tie goes to the variant that adds less. It is then measured once on
+`sealed-e15.yaml` (24 new questions) and adopted only if recall is higher than `codes` by at
+least 0.05 and MRR and hit are not lower.
+
+Limits: symptom questions expect both halves by annotation convention, which favours this idea.
+The questions were written by an AI assistant that knows the corpus and the variants.
