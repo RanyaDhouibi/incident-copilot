@@ -695,3 +695,42 @@ failed (8 valid answers needed; share of expected sections lower).
 The application now uses language models only. The earlier sections that mention the extractive
 writer or the lack of a model describe the state at their date. The smoke test uses a fake model
 server.
+
+### Faithfulness of the cited statements
+
+Rule, written before reading the saved answers for this check (2026-12-24). It is committed
+together with the result, so git does not show that order.
+
+- Data: the written answers of gpt-oss-20b on the 15 new questions
+  (`results/e12-new-variant.json`). No new model call. The passages the model received were
+  rebuilt by running the search again on the same corpus (`results/e13-sources.json`).
+- Unit: each statement that carries at least one citation, judged against the passages it cites,
+  and only those (title path, content, freshness warning).
+- `supported`: every command, value, name, condition and order in it is in the cited passages.
+  `partial`: the main point is there, but a detail is added, changed or missing its condition.
+  `unsupported`: the main point is not in the cited passages, or contradicts them.
+- In doubt between two labels, the worse one.
+- Limits: one judge, an AI assistant, which also wrote the questions and helped build the
+  prompt. No human expert. Seven answers.
+
+Result: 25 cited statements, 22 supported, 2 partial, 1 unsupported. 4 answers of 7 have every
+cited statement supported.
+
+| Question | Cited statements | Supported | Partial | Unsupported |
+|---|---|---|---|---|
+| e01 | 5 | 5 | 0 | 0 |
+| e02 | 3 | 3 | 0 | 0 |
+| e05 | 2 | 1 | 1 | 0 |
+| e07 | 10 | 10 | 0 | 0 |
+| e09 | 1 | 0 | 0 | 1 |
+| e10 | 2 | 2 | 0 | 0 |
+| e12 | 2 | 1 | 1 | 0 |
+
+- e05, partial: the runbook says what orders-api uses at most (300); the answer turns it into
+  what it should use at most.
+- e12, partial: the postmortem records the rate set during one incident (40); the answer gives it
+  as the rate to set now.
+- e09, unsupported: "not an immediate logout" is in neither cited passage. The whole answer is in
+  German to an English question. Its two other sentences carry no citation, so they are outside
+  this count; the citation check had already marked the answer invalid.
+- e07 alone gives 10 of the 25 statements.

@@ -167,6 +167,11 @@ Read with care: 7 answers only, one run each, and the questions were written by 
 that had seen answers on the development set. A valid citation does not prove that the source
 supports the sentence. The search gate refused 3 of the 12 answerable questions.
 
+**Faithfulness** (same answers of `gpt-oss-20b`, rule written before the check): of 25 cited
+statements, 22 are supported by the passages they cite, 2 partly, 1 not. 4 of 7 answers are
+fully supported. The judge is an AI assistant, not a human, and the sample is small: read it as
+an indication. One answer was also written in German to an English question.
+
 **Choosing the model** (same 15 questions, rule written before the run):
 
 | Model | Valid answers, of 12 answerable | Written answers citing an expected section |
@@ -177,7 +182,7 @@ supports the sentence. The search gate refused 3 of the 12 answerable questions.
 The rule asked qwen for at least 8 valid answers and no loss on expected sections, so the default
 did not change. A gap of one answer is noise.
 
-**Tests:** 501 pass, 3 are skipped. The CI runs lint and tests, builds the image, and starts the
+**Tests:** 502 pass, 3 are skipped. The CI runs lint and tests, builds the image, and starts the
 whole demo (`scripts/smoke_test.sh`): it asks two questions and checks the answers. A small fake model server replaces Groq there, so
 no key is needed: it tests the wiring, not the model.
 
@@ -191,13 +196,13 @@ output is checked for foreign links. Full description and what is **not** protec
 
 ## What is not measured
 
-- With a real model: faithfulness to the sources, whether it obeys a poisoned passage, the new
-  version on a larger set, and other providers, and larger
-  models.
+- With a real model: whether it obeys a poisoned passage, the new version on a larger set,
+  other providers and larger models. Faithfulness was checked once, on 25 statements, without a
+  human judge.
 - In the first run, one answer gave an outdated value (50 database connections) before the current
   one (20). The prompt now asks for the most recent value first; this case was not re-measured.
-- Whether a cited source really supports the sentence: only the existence of the citation is
-  checked, and the four-word rule is a heuristic.
+- The application does not check that a cited source supports the sentence: only that the
+  citation exists, and the four-word rule is a heuristic.
 - Anything on real documentation. The corpus is small, synthetic and clean.
 - The sealed question sets are used up. The development questions shaped the search, so their
   scores are optimistic.
