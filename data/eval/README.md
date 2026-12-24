@@ -634,3 +634,39 @@ for a citation on every sentence and step, and for the most recent value first.
 Baseline on `questions_e12.yaml`: 7 of 12 written, 0 of 7 valid. Because the checker changed, the
 M2 rule is applied with **both** sets of answers scored by the new checker. With about 7 written
 answers, one answer is worth 14 points, so these results are only indicative.
+
+## E12 - measured results
+
+`openai/gpt-oss-20b` via Groq, temperature 0, token limit 2000, 5 sources, threshold -1.0.
+Raw results: `results/e12-*.json`.
+
+| Measure (first run, 54 questions) | Predicted | Measured | Right? |
+|---|---|---|---|
+| M1 written answers (of 50) | 43-49 | 47 | yes |
+| M2 valid citation check | 15-55% | 2% (1 of 47) | no |
+| M3 numbers with no source | 0-2 | 0 | yes |
+| M4 expected section cited | 55-80% | 70% | yes |
+| M5 unanswerable with an answer | 0-1 | 0 | yes |
+| M6 stale warning mentioned | 60-95% | 68% (26 of 38) | yes |
+| M7 identifiers not verbatim | 10-40% | 62% | no |
+| M7 after replacing hyphens | 5-25% | 2% | no |
+| Tokens per run | 60,000-110,000 | 58,563 | no |
+| Duration | 4-20 min | 6.4 min | yes |
+| M8 verdicts changed between two runs | 0-5 | 1 | yes |
+
+Second run: 3 calls failed on the network (q01, q02, q10). Verdicts changed: q37 only, but this
+says little when almost every answer fails. On the 44 answers written in both runs, the expected
+section was cited 31 then 26 times, while answers using `【n】` went from 9 to 14: 7 of the 8 losses
+used `【n】`.
+
+Other notes: two earlier attempts aborted (read timeout, empty reply at an 800-token limit) and are
+not counted; a later one reached the limit of 100 requests a day. M6 counts a warning on any of the
+5 sources, even an unused one. Faithfulness was not measured.
+
+### Decision on variant A: adopted
+
+On `questions_e12.yaml`, both sets of answers scored by the new checker: M2 0 of 7 to 6 of 7
+(rule: at least +15 points), M4 5 of 7 to 7 of 7 (rule: falls 5 points at most), no written answer
+to an unanswerable question (0 of 3). Since the old answers still score 0 with the new checker, the
+gain does not come from the checker alone. The sample is very small.
+

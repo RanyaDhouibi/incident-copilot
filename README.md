@@ -7,9 +7,9 @@ than the changes released after it.
 
 > **Read this first**
 >
-> - **No language model is used.** None was available for this project. In the demo, the answer
->   is written by an *extractive* writer: it copies the first sentence of the top sources, with
->   their numbers. It generates nothing. The quality of a real model's answers is **not measured**.
+> - **A real language model is optional.** The demo and the CI use no model and no key: an
+>   *extractive* writer copies the first sentence of the top sources. A model reached over an API
+>   can be plugged in. It was measured on a small set only (see below).
 > - **The corpus is synthetic** (an invented company, "Lumen Commerce"). It is cleaner and more
 >   consistent than real documentation, so the scores below are probably higher than they would be
 >   on real runbooks.
@@ -23,7 +23,7 @@ than the changes released after it.
 - **Abstention.** A cross-encoder reranker scores the 20 best candidates. If the best score is
   below -1, the assistant refuses before any answer writer is called.
 - **Citations.** Cited numbers must exist, and every statement of four words or more must carry
-  one. A failed check is reported (`verified: false`), the answer is not hidden.
+  one (titles and lines that only announce what follows are not statements). A failed check is reported (`verified: false`), the answer is not hidden.
 - **Freshness warnings.** A runbook chunk is flagged when the changelog has newer entries for the
   same service. Nothing is hidden and the ranking does not change.
 - **Similar incidents:** past postmortems close to a description, one result per incident.
@@ -95,7 +95,7 @@ flowchart LR
 |---|---|
 | Embeddings | `BAAI/bge-small-en-v1.5`, local (FastEmbed) |
 | Reranker | `Xenova/ms-marco-MiniLM-L-6-v2`, local, used for scores and for the abstention gate |
-| Answer writer | `mock` (scripted) or `extractive` (copies sentences). No language model |
+| Answer writer | `extractive` (copies sentences, demo default), `mock` (tests) or `openai_compatible` (real model over an API) |
 | Index | HNSW, cosine, `hnsw.iterative_scan = strict_order` |
 | Corpus | 7 services, 6 runbooks, 6 postmortems, 17 alerts, a changelog: 119 chunks |
 
@@ -152,7 +152,24 @@ foreign links in the output) do not depend on the scan.
 **Vector index:** the HNSW search returns the same top 20 as an exact read for all 54 questions
 (overlap 1.0000), measured once on the development database.
 
-**Tests:** 445 pass, 3 are skipped. The CI runs lint and tests, builds the image, and starts the
+**Real language model** (`openai/gpt-oss-20b` via Groq, temperature 0, 2026-12-23 and 24).
+On the 54 development questions, the first version passed the citation check on **1 of 47**
+answers: the model wrote `【1】` for `[1]`, titles counted as claims, and some steps had no citation.
+The output is now normalised, the checker ignores titles and lead-ins, and the prompt asks for a
+citation on every sentence. Both versions were then compared on 15 new questions:
+
+| 15 new questions | Before | After |
+|---|---|---|
+| Written answers to answerable questions | 7 of 12 | 7 of 12 |
+| Answers passing the citation check (same, new checker) | 0 of 7 | 6 of 7 |
+| Answers citing an expected section | 5 of 7 | 7 of 7 |
+| Unanswerable questions with a written answer | 0 of 3 | 0 of 3 |
+
+Read with care: 7 answers only, one run each, and the questions were written by an AI assistant
+that had seen answers on the development set. A valid citation does not prove that the source
+supports the sentence. The search gate refused 3 of the 12 answerable questions.
+
+**Tests:** 511 pass, 3 are skipped. The CI runs lint and tests, builds the image, and starts the
 whole demo (`scripts/smoke_test.sh`): it asks two questions and checks the answers.
 
 ## Security
@@ -165,19 +182,16 @@ output is checked for foreign links. Full description and what is **not** protec
 
 ## What is not measured
 
-- The quality of a real model's answers, whether it follows the `NO_ANSWER` rule, and whether it
-  obeys a poisoned passage. Only a scripted mock and the extractive writer exist.
+- With a real model: faithfulness to the sources, whether it obeys a poisoned passage, the new
+  version on a larger set, and any other model or provider.
+- In the first run, one answer gave an outdated value (50 database connections) before the current
+  one (20). The prompt now asks for the most recent value first; this case was not re-measured.
 - Whether a cited source really supports the sentence: only the existence of the citation is
   checked, and the four-word rule is a heuristic.
 - Anything on real documentation. The corpus is small, synthetic and clean.
 - The sealed question sets are used up. The development questions shaped the search, so their
   scores are optimistic.
 - The index after `index --rebuild` or after the corpus grows.
-
-To measure when a real model is available (rules to be written before the run): refusals on
-unanswerable questions by the gate and by the model, false refusals, share of answers with valid
-citations, faithfulness of a sample read by a person, share of answers that mention a stale
-warning.
 
 ## Development
 
@@ -196,9 +210,13 @@ pytest
 
 Useful commands: `search`, `answer`, `eval` (search quality), `injection-eval`, `index-recall`,
 `create-key`, `list-keys`, `revoke-key`, `purge-logs`. Settings are environment variables, see
-[`.env.example`](.env.example): `LLM_PROVIDER` (`mock` or `extractive`), `EMBEDDING_PROVIDER` and
+[`.env.example`](.env.example): `LLM_PROVIDER` (`mock`, `extractive` or `openai_compatible`), `EMBEDDING_PROVIDER` and
 `RERANKER_PROVIDER` (`fastembed` or `fake`), `PRELOAD_MODELS`, `ENVIRONMENT` (`dev`, `test`,
 `prod`).
+
+To use a real model locally, set `LLM_PROVIDER=openai_compatible`, `LLM_MODEL` and
+`LLM_API_KEY` in `.env` (never commit it). The question and the retrieved passages are then sent
+to that provider. If the service fails, the API answers 502.
 
 ## Repository
 
