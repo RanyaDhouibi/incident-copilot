@@ -16,7 +16,7 @@ def test_warm_up_loads_both_models_and_reports_each(monkeypatch: pytest.MonkeyPa
 
     timings = warmup.warm_up()
 
-    assert [name for name, _ in timings] == ["fake-hash-384", "fake-overlap"]
+    assert [name for name, _ in timings] == ["fake-hash-768", "fake-overlap"]
     assert all(seconds >= 0 for _, seconds in timings)
 
 

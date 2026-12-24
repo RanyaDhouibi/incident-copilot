@@ -5,6 +5,13 @@ import re
 from typing import Protocol
 
 TOKEN = re.compile(r"[a-z0-9]+")
+# Some models expect an instruction before a question (not before a passage), and fastembed
+# does not add it.
+QUERY_INSTRUCTIONS = {
+    "snowflake/snowflake-arctic-embed-m": (
+        "Represent this sentence for searching relevant passages: "
+    ),
+}
 
 
 class EmbeddingProvider(Protocol):
@@ -28,7 +35,7 @@ class FakeEmbeddingProvider:
     is enough to test the whole search pipeline without downloading a model.
     """
 
-    def __init__(self, dimension: int = 384) -> None:
+    def __init__(self, dimension: int = 768) -> None:
         self._dimension = dimension
 
     @property
@@ -92,5 +99,6 @@ class FastEmbedProvider:
         return [[float(value) for value in vector] for vector in self._model.passage_embed(texts)]
 
     def embed_query(self, text: str) -> list[float]:
-        vectors = list(self._model.query_embed(text))
+        instruction = QUERY_INSTRUCTIONS.get(self._name, "")
+        vectors = list(self._model.query_embed(instruction + text))
         return [float(value) for value in vectors[0]]

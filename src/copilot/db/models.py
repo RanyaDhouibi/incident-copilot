@@ -25,7 +25,7 @@ from copilot.db.base import Base
 
 # Dimension des embeddings : imposée par le modèle d'embedding choisi (voir E3).
 # La changer plus tard impose une migration et une ré-indexation.
-EMBEDDING_DIM = 384
+EMBEDDING_DIM = 768
 
 
 class Service(Base):

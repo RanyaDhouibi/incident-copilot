@@ -39,7 +39,8 @@ def test_results_are_sorted_from_most_to_least_similar(db_session: Session) -> N
     hits = prepare(db_session).search("database connection pool exhausted", limit=10)
     scores = [hit.score for hit in hits]
     assert len(hits) == 10
-    assert scores == sorted(scores, reverse=True)
+    # The index orders with single precision: equal scores can differ by a rounding error.
+    assert all(first >= second - 1e-6 for first, second in zip(scores, scores[1:], strict=False))
 
 
 def test_the_service_filter_keeps_only_that_service(db_session: Session) -> None:

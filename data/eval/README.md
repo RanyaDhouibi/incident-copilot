@@ -734,3 +734,108 @@ cited statement supported.
   German to an English question. Its two other sentences carry no citation, so they are outside
   this count; the citation check had already marked the answer invalid.
 - e07 alone gives 10 of the 25 statements.
+
+## E14: reranker by default? (rule written before the measure)
+
+`sealed-e14.yaml` holds 24 new questions, each with an expected passage, committed before any
+search on them. They answer the question left open in E6. Compared: `--mode codes` and
+`--mode codes --rerank`, k=5. The reranker order becomes the default only if, on these 24:
+1. recall is higher than `codes` by at least 0.05;
+2. MRR is not lower;
+3. hit is not lower.
+
+Limits: the questions were written by an AI assistant that knows the corpus and the earlier
+results, including where the reranker had helped. One measure, no tuning afterwards.
+
+## E14: reranker order measured (24 new questions, k=5), not adopted
+
+| Mode | Recall | Precision | MRR | Hit |
+|---|---|---|---|---|
+| codes | 0.79 | 0.20 | 0.60 | 0.88 |
+| codes + reranker order | 0.79 | 0.20 | 0.67 | 0.83 |
+
+Recall did not rise (rule: +0.05) and hit is lower; only MRR passed. By category, recall goes up
+for similar_incident (0.50 to 1.00) and down for symptom (0.67 to 0.50) and service_confusion
+(0.67 to 0.33), on 3 to 6 questions each. `codes` keeps its place. On these new questions its
+recall is 0.79, below the 0.88 of the development questions that were used to choose it.
+
+## E15: complete a procedure? (rule written before the measure)
+
+Idea, taken from the misses of E14: the search often finds the Diagnosis of a symptom without
+its Mitigation, or the reverse. `scripts/eval_pairs.py` puts the other half right after the one
+found, for the first 1, the first 2 or all 5 results; k stays 5.
+
+A variant is chosen on `questions.yaml`: recall above `codes`, MRR and hit not lower; the highest
+recall wins, a tie goes to the variant that adds less. It is then measured once on
+`sealed-e15.yaml` (24 new questions) and adopted only if recall is higher than `codes` by at
+least 0.05 and MRR and hit are not lower.
+
+Limits: symptom questions expect both halves by annotation convention, which favours this idea.
+The questions were written by an AI assistant that knows the corpus and the variants.
+
+## E15: complete a procedure, measured, not adopted
+
+On `questions.yaml`: codes 0.88 / 0.65 / 0.94 (recall / MRR / hit), completing all results
+0.91 / 0.66 / 0.96, so that variant was chosen. On the 24 new questions:
+
+| Mode | Recall | MRR | Hit |
+|---|---|---|---|
+| codes | 0.67 | 0.44 | 0.67 |
+| codes + other half | 0.71 | 0.43 | 0.71 |
+
+Recall rose by 0.04 (rule: 0.05) and MRR is lower. Not adopted. The same `codes` search scores
+0.88 on the development questions, 0.79 on the E14 set and 0.67 on the E15 set.
+
+## E16: a larger embedding model? (rule written before the measure)
+
+`scripts/eval_embeddings.py` compares the current model, `bge-small-en-v1.5`, with
+`bge-base-en-v1.5`, `snowflake-arctic-embed-m` and `mxbai-embed-large-v1`. Vectors are ranked
+in memory and the database is not modified. The last two receive the query instruction of their
+model family.
+
+A model is chosen on the 98 questions already seen (`questions.yaml`, E14, E15): recall above the
+current model, MRR and hit not lower; the highest recall wins, a tie goes to the smaller model.
+It is then measured once on `sealed-e16.yaml` (36 new questions) and adopted only if recall is
+higher by at least 0.05 and MRR and hit are not lower. If it is adopted, abstention is measured
+again before the change is merged.
+
+Limits: the new questions were written by an AI assistant that knows the corpus. This is the
+last retrieval experiment: no further variant will be tried on these results.
+
+Change to the rule, made during the measure: `mxbai-embed-large-v1` did not finish on the
+development machine: the computer froze, so it is removed. None of its scores was
+seen. The rest of the rule is unchanged.
+
+## E16: a larger embedding model, measured, `arctic-embed-m` adopted
+
+On the 98 questions already seen:
+
+| Model | Recall | MRR | Hit |
+|---|---|---|---|
+| `bge-small-en-v1.5` (previous) | 0.81 | 0.58 | 0.86 |
+| `bge-base-en-v1.5` | 0.82 | 0.67 | 0.86 |
+| `snowflake-arctic-embed-m` (chosen) | 0.82 | 0.66 | 0.87 |
+
+On the 36 new questions of `sealed-e16.yaml`:
+
+| Model | Recall | MRR | Hit |
+|---|---|---|---|
+| `bge-small-en-v1.5` | 0.79 | 0.66 | 0.81 |
+| `snowflake-arctic-embed-m` | 0.86 | 0.70 | 0.89 |
+
+The rule passes: recall +0.07, MRR and hit higher. The 95% interval of the recall of the new
+model is [0.75, 0.96] and contains the old value: the gain is modest evidence, not proof.
+The new model is about six times larger to download.
+
+Before merging, the abstention gate is measured again with `scripts/eval_gate.py` (threshold
+unchanged, -1). Criterion, written before the measure: on `questions.yaml` and `sealed-e6.yaml`,
+at least 4 of the 6 unanswerable questions refused and at most 3 of the 63 answerable ones.
+
+Earlier answer measurements (citations, faithfulness, model choice) were made with the previous
+embedding model.
+
+Gate measured with `arctic-embed-m`: 4 of 6 unanswerable questions refused (q39, q41, q42, q68)
+and 3 of 63 answerable ones (q09, q23, q26), the same questions as before. The criterion passes.
+
+Search with the application after the change (recall / MRR / hit): development 0.87 / 0.70 /
+0.90, E6 0.92 / 0.75 / 0.92, E14 0.79 / 0.62 / 0.88, E15 0.75 / 0.60 / 0.79, E16 0.86 / 0.70 / 0.89.

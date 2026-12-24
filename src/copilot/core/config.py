@@ -15,7 +15,7 @@ class Settings(BaseSettings):
     database_url: str = "postgresql+psycopg://copilot:copilot@localhost:5432/copilot"
     # "fastembed" runs a local model. "fake" needs nothing (tests, quick demos).
     embedding_provider: Literal["fastembed", "fake"] = "fastembed"
-    embedding_model: str = "BAAI/bge-small-en-v1.5"
+    embedding_model: str = "snowflake/snowflake-arctic-embed-m"
     embedding_cache_dir: str = "~/.cache/fastembed"
     # The reranker reads a question and a passage together. Cached like the embeddings.
     reranker_provider: Literal["fastembed", "fake"] = "fastembed"
