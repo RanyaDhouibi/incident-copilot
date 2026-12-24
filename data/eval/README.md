@@ -801,3 +801,7 @@ again before the change is merged.
 
 Limits: the new questions were written by an AI assistant that knows the corpus. This is the
 last retrieval experiment: no further variant will be tried on these results.
+
+Change to the rule, made during the measure: `mxbai-embed-large-v1` did not finish on the
+development machine: the computer froze, so it is removed. None of its scores was
+seen. The rest of the rule is unchanged.

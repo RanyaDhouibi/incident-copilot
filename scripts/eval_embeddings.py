@@ -29,7 +29,6 @@ CURRENT = "BAAI/bge-small-en-v1.5"
 CANDIDATE_MODELS = {
     "BAAI/bge-base-en-v1.5": "",
     "snowflake/snowflake-arctic-embed-m": INSTRUCTION,
-    "mixedbread-ai/mxbai-embed-large-v1": INSTRUCTION,
 }
 SEEN = ["questions.yaml", "sealed-e14.yaml", "sealed-e15.yaml"]
 SEALED = "sealed-e16.yaml"
