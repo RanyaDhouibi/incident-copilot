@@ -145,6 +145,12 @@ class OpenAICompatibleLLM:
         if not isinstance(text, str) or not text.strip():
             finish = choice.get("finish_reason")
             raise LLMError(f"the model service sent an empty reply (finish reason: {finish})")
+        # Half a procedure is dangerous: its last line may be what not to do.
+        if choice.get("finish_reason") == "length":
+            raise LLMError(
+                "the model service cut the reply short (finish reason: length): "
+                "raise LLM_MAX_TOKENS"
+            )
         usage = data.get("usage") or {}
         return LLMResponse(
             text.strip(),

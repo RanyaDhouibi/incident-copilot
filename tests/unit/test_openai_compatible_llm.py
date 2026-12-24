@@ -264,3 +264,10 @@ def test_the_token_limit_comes_from_the_settings(monkeypatch):
         assert factory.get_llm().max_tokens == 1234
     finally:
         factory.get_llm.cache_clear()
+
+
+def test_a_reply_cut_short_is_refused(monkeypatch, fresh_cache):
+    body = {"choices": [{"message": {"content": "Purge, and do not"}, "finish_reason": "length"}]}
+    llm = OpenAICompatibleLLM("https://example.test/v1", "m", KEY)
+    with pytest.raises(LLMError, match="cut the reply short"):
+        llm._parse(json.dumps(body).encode())
