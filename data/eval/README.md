@@ -734,3 +734,15 @@ cited statement supported.
   German to an English question. Its two other sentences carry no citation, so they are outside
   this count; the citation check had already marked the answer invalid.
 - e07 alone gives 10 of the 25 statements.
+
+## E14: reranker by default? (rule written before the measure)
+
+`sealed-e14.yaml` holds 24 new questions, each with an expected passage, committed before any
+search on them. They answer the question left open in E6. Compared: `--mode codes` and
+`--mode codes --rerank`, k=5. The reranker order becomes the default only if, on these 24:
+1. recall is higher than `codes` by at least 0.05;
+2. MRR is not lower;
+3. hit is not lower.
+
+Limits: the questions were written by an AI assistant that knows the corpus and the earlier
+results, including where the reranker had helped. One measure, no tuning afterwards.
