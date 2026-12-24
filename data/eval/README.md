@@ -785,3 +785,19 @@ On `questions.yaml`: codes 0.88 / 0.65 / 0.94 (recall / MRR / hit), completing a
 
 Recall rose by 0.04 (rule: 0.05) and MRR is lower. Not adopted. The same `codes` search scores
 0.88 on the development questions, 0.79 on the E14 set and 0.67 on the E15 set.
+
+## E16: a larger embedding model? (rule written before the measure)
+
+`scripts/eval_embeddings.py` compares the current model, `bge-small-en-v1.5`, with
+`bge-base-en-v1.5`, `snowflake-arctic-embed-m` and `mxbai-embed-large-v1`. Vectors are ranked
+in memory and the database is not modified. The last two receive the query instruction of their
+model family.
+
+A model is chosen on the 98 questions already seen (`questions.yaml`, E14, E15): recall above the
+current model, MRR and hit not lower; the highest recall wins, a tie goes to the smaller model.
+It is then measured once on `sealed-e16.yaml` (36 new questions) and adopted only if recall is
+higher by at least 0.05 and MRR and hit are not lower. If it is adopted, abstention is measured
+again before the change is merged.
+
+Limits: the new questions were written by an AI assistant that knows the corpus. This is the
+last retrieval experiment: no further variant will be tried on these results.
