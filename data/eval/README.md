@@ -805,3 +805,31 @@ last retrieval experiment: no further variant will be tried on these results.
 Change to the rule, made during the measure: `mxbai-embed-large-v1` did not finish on the
 development machine: the computer froze, so it is removed. None of its scores was
 seen. The rest of the rule is unchanged.
+
+## E16: a larger embedding model, measured, `arctic-embed-m` adopted
+
+On the 98 questions already seen:
+
+| Model | Recall | MRR | Hit |
+|---|---|---|---|
+| `bge-small-en-v1.5` (previous) | 0.81 | 0.58 | 0.86 |
+| `bge-base-en-v1.5` | 0.82 | 0.67 | 0.86 |
+| `snowflake-arctic-embed-m` (chosen) | 0.82 | 0.66 | 0.87 |
+
+On the 36 new questions of `sealed-e16.yaml`:
+
+| Model | Recall | MRR | Hit |
+|---|---|---|---|
+| `bge-small-en-v1.5` | 0.79 | 0.66 | 0.81 |
+| `snowflake-arctic-embed-m` | 0.86 | 0.70 | 0.89 |
+
+The rule passes: recall +0.07, MRR and hit higher. The 95% interval of the recall of the new
+model is [0.75, 0.96] and contains the old value: the gain is modest evidence, not proof.
+The new model is about six times larger to download.
+
+Before merging, the abstention gate is measured again with `scripts/eval_gate.py` (threshold
+unchanged, -1). Criterion, written before the measure: on `questions.yaml` and `sealed-e6.yaml`,
+at least 4 of the 6 unanswerable questions refused and at most 3 of the 63 answerable ones.
+
+Earlier answer measurements (citations, faithfulness, model choice) were made with the previous
+embedding model.
