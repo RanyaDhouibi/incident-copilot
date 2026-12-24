@@ -624,3 +624,13 @@ each judged "supported", "partly supported" or "not supported" against its sourc
 - Temperature 0 does not guarantee identical outputs on a hosted service (this is what M8 shows).
 - M6 and M7 are heuristics. The faithfulness sample is small (20 answers).
 - The corpus is synthetic and written by one author.
+
+## E12 - variant A (written before its run on the new questions)
+
+Changes: `【n】` and non-breaking hyphens are rewritten; titles, lead-in lines and citation-only
+lines are no longer counted as claims (a code block needs a citation next to it); the prompt asks
+for a citation on every sentence and step, and for the most recent value first.
+
+Baseline on `questions_e12.yaml`: 7 of 12 written, 0 of 7 valid. Because the checker changed, the
+M2 rule is applied with **both** sets of answers scored by the new checker. With about 7 written
+answers, one answer is worth 14 points, so these results are only indicative.

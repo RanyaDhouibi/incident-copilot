@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from typing import Literal, Protocol
 
 from copilot.providers.llm import LLMProvider
-from copilot.services.citations import AnswerCheck, verify_answer
+from copilot.services.citations import AnswerCheck, normalise_output, verify_answer
 from copilot.services.injection import find_injection
 from copilot.services.prompting import build_messages
 from copilot.services.search import CANDIDATES, SearchHit
@@ -135,7 +135,8 @@ class AnswerService:
             )
         response = self.llm.complete(build_messages(question, sources))
         shown = "\n".join(f"{hit.heading_path}\n{hit.content}" for hit in sources)
-        check = verify_answer(response.text, len(sources), shown)
+        text = normalise_output(response.text)
+        check = verify_answer(text, len(sources), shown)
         if check.abstained:
             return Answer(
                 question,
@@ -151,7 +152,7 @@ class AnswerService:
             )
         return Answer(
             question,
-            response.text,
+            text,
             False,
             None,
             sources,

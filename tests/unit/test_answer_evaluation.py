@@ -113,7 +113,7 @@ def test_a_number_with_no_source_is_reported():
 def test_measure_counts_each_measure():
     unanswerable = EvalQuestion("q9", "no_answer", "weather?")
     good = evaluate_answer(question("q1"), make_answer("Check pods [1].", [hit()]))
-    titled = make_answer("**Title for the answer**\nCheck pods [1].", [hit()])
+    titled = make_answer("Restart every pod right now.\nCheck pods [1].", [hit()])
     bad = evaluate_answer(question("q2"), titled)
     gate = make_answer("x", [hit()], abstained=True, reason="weak_evidence")
     gated = evaluate_answer(question("q3"), gate)
@@ -128,7 +128,7 @@ def test_measure_counts_each_measure():
     assert measures.valid == 1
     assert measures.unanswerable == 2
     assert measures.unanswerable_written == 1
-    assert measures.uncited_kinds == {"title": 1}
+    assert measures.uncited_kinds == {"other": 1}
 
 
 def test_measure_of_nothing_is_all_zero():
