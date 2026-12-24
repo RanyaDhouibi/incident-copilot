@@ -683,3 +683,15 @@ answers (gpt-oss: 7 of 7). Otherwise keep gpt-oss.
 
 Limits: the prompt was adjusted after looking at gpt-oss answers, which may favour it; one run
 each; 12 answerable questions.
+
+### Result: gpt-oss-20b stays the default
+
+`qwen3.8-27b` (`results/e12-new-qwen.json`): 8 of 12 written, 7 valid, expected section cited in
+7 of 8, 0 of 3 unanswerable answered. Tokens: 10,508 against 13,093. Two conditions of the rule
+failed (8 valid answers needed; share of expected sections lower).
+
+### The extractive writer was removed
+
+The application now uses language models only. The earlier sections that mention the extractive
+writer or the lack of a model describe the state at their date. The smoke test uses a fake model
+server.

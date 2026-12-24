@@ -3,7 +3,7 @@
 set -euo pipefail
 
 PROJECT=copilot-smoke
-COMPOSE="docker compose -p $PROJECT"
+COMPOSE="docker compose -p $PROJECT -f docker-compose.yml -f docker-compose.smoke.yml"
 BASE=http://localhost:8000/api/v1
 WORK=$(mktemp -d)
 
@@ -83,7 +83,7 @@ if covered == "200":
     answer = load("covered")
     check(answer.get("abstained") is False, "the covered question is answered")
     check(answer.get("verified") is True, "its citations are verified")
-    check(answer.get("model") == "extractive", "the answer writer is the extractive one")
+    check(answer.get("model") == "openai_compatible", "the answer comes through the model client")
     check(len(answer.get("sources", [])) > 0, "it comes with sources")
 if offtopic == "200":
     check(load("offtopic").get("abstained") is True, "the off-topic question is abstained")

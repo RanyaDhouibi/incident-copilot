@@ -34,6 +34,15 @@ class LLMProvider(Protocol):
     def complete(self, messages: Sequence[LLMMessage]) -> LLMResponse: ...
 
 
+class MissingKeyLLM:
+    """Stands in for the real model when no key is set: search and abstention still work."""
+
+    name = "openai_compatible"
+
+    def complete(self, messages: Sequence[LLMMessage]) -> LLMResponse:
+        raise LLMError("no API key: set LLM_API_KEY in .env (see the README)")
+
+
 def count_words(text: str) -> int:
     """Rough token estimate used by the mock (one word counts as one token)."""
     return len(text.split())

@@ -195,14 +195,26 @@ def test_the_factory_builds_the_provider(monkeypatch, fresh_cache):
     assert isinstance(factory.get_llm(), OpenAICompatibleLLM)
 
 
-def test_the_factory_refuses_a_missing_key(monkeypatch, fresh_cache):
-    use(monkeypatch, llm_provider="openai_compatible", llm_model="m-1")
-    with pytest.raises(ValueError, match="LLM_API_KEY"):
-        factory.get_llm()
+@pytest.mark.parametrize("values", [{}, {"llm_api_key": ""}])
+def test_without_a_key_only_the_model_call_fails(monkeypatch, fresh_cache, values):
+    monkeypatch.delenv("LLM_API_KEY", raising=False)
+    use(monkeypatch, llm_provider="openai_compatible", **values)
+    llm = factory.get_llm()
+    assert isinstance(llm, LLMProvider)
+    with pytest.raises(LLMError, match="LLM_API_KEY"):
+        llm.complete(MESSAGES)
+
+
+def test_a_real_model_is_the_default(monkeypatch):
+    monkeypatch.delenv("LLM_PROVIDER", raising=False)
+    monkeypatch.delenv("LLM_MODEL", raising=False)
+    settings = Settings(_env_file=None)
+    assert settings.llm_provider == "openai_compatible"
+    assert settings.llm_model == "openai/gpt-oss-20b"
 
 
 def test_the_factory_refuses_a_missing_model(monkeypatch, fresh_cache):
-    use(monkeypatch, llm_provider="openai_compatible", llm_api_key=KEY)
+    use(monkeypatch, llm_provider="openai_compatible", llm_model="", llm_api_key=KEY)
     with pytest.raises(ValueError, match="LLM_MODEL"):
         factory.get_llm()
 
