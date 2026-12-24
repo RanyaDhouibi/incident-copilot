@@ -772,3 +772,16 @@ least 0.05 and MRR and hit are not lower.
 
 Limits: symptom questions expect both halves by annotation convention, which favours this idea.
 The questions were written by an AI assistant that knows the corpus and the variants.
+
+## E15: complete a procedure, measured, not adopted
+
+On `questions.yaml`: codes 0.88 / 0.65 / 0.94 (recall / MRR / hit), completing all results
+0.91 / 0.66 / 0.96, so that variant was chosen. On the 24 new questions:
+
+| Mode | Recall | MRR | Hit |
+|---|---|---|---|
+| codes | 0.67 | 0.44 | 0.67 |
+| codes + other half | 0.71 | 0.43 | 0.71 |
+
+Recall rose by 0.04 (rule: 0.05) and MRR is lower. Not adopted. The same `codes` search scores
+0.88 on the development questions, 0.79 on the E14 set and 0.67 on the E15 set.
