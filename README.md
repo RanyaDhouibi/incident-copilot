@@ -225,7 +225,7 @@ Useful commands: `search`, `answer`, `eval` (search quality), `injection-eval`, 
 `prod`).
 
 The model is set by `LLM_BASE_URL`, `LLM_MODEL` and `LLM_API_KEY` in `.env` (never commit it).
-The tests never call it. If the service fails, the API answers 502.
+The tests never call it. If the service fails, or cuts a reply short, the API answers 502.
 
 ## Repository
 
