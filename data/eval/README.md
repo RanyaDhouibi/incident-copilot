@@ -746,3 +746,15 @@ search on them. They answer the question left open in E6. Compared: `--mode code
 
 Limits: the questions were written by an AI assistant that knows the corpus and the earlier
 results, including where the reranker had helped. One measure, no tuning afterwards.
+
+## E14: reranker order measured (24 new questions, k=5), not adopted
+
+| Mode | Recall | Precision | MRR | Hit |
+|---|---|---|---|---|
+| codes | 0.79 | 0.20 | 0.60 | 0.88 |
+| codes + reranker order | 0.79 | 0.20 | 0.67 | 0.83 |
+
+Recall did not rise (rule: +0.05) and hit is lower; only MRR passed. By category, recall goes up
+for similar_incident (0.50 to 1.00) and down for symptom (0.67 to 0.50) and service_confusion
+(0.67 to 0.33), on 3 to 6 questions each. `codes` keeps its place. On these new questions its
+recall is 0.79, below the 0.88 of the development questions that were used to choose it.
