@@ -32,7 +32,7 @@ than the changes released after it.
 
 ## Quick start (Docker)
 
-Requires Docker with Compose. The first build downloads about 150 MB of models (a few minutes,
+Requires Docker with Compose. The first build downloads about 500 MB of models (a few minutes,
 longer on a slow connection). Later builds reuse them: a code change rebuilds in seconds.
 
 First, the key: create a free one at <https://console.groq.com>, then `cp -n .env.example .env` and
@@ -91,7 +91,7 @@ flowchart LR
 
 | Part | Choice |
 |---|---|
-| Embeddings | `BAAI/bge-small-en-v1.5`, local (FastEmbed) |
+| Embeddings | `snowflake/snowflake-arctic-embed-m`, 768 dimensions, local (FastEmbed) |
 | Reranker | `Xenova/ms-marco-MiniLM-L-6-v2`, local, used for scores and for the abstention gate |
 | Language model | `openai/gpt-oss-20b` on Groq by default; any OpenAI-compatible service. A scripted `mock` is used by the tests |
 | Index | HNSW, cosine, `hnsw.iterative_scan = strict_order` |

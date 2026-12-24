@@ -19,7 +19,7 @@ RUN uv sync --frozen --no-dev --no-install-project
 
 # 2) Modèles ensuite : téléchargés une fois, avant le code, donc pas retéléchargés
 #    à chaque modification de src. Mêmes noms que dans core/config.py.
-ARG EMBEDDING_MODEL=BAAI/bge-small-en-v1.5
+ARG EMBEDDING_MODEL=snowflake/snowflake-arctic-embed-m
 ARG RERANKER_MODEL=Xenova/ms-marco-MiniLM-L-6-v2
 RUN python -c "import os; from fastembed import TextEmbedding; from fastembed.rerank.cross_encoder import TextCrossEncoder; d = os.environ['EMBEDDING_CACHE_DIR']; TextEmbedding(model_name='$EMBEDDING_MODEL', cache_dir=d); TextCrossEncoder(model_name='$RERANKER_MODEL', cache_dir=d)"
 

@@ -48,7 +48,7 @@ def test_the_model_name_is_recorded_on_each_chunk(db_session: Session) -> None:
     statement = (
         select(func.count())
         .select_from(Chunk)
-        .where(Chunk.meta.contains({"embedding_model": "fake-hash-384"}))
+        .where(Chunk.meta.contains({"embedding_model": "fake-hash-768"}))
     )
     assert db_session.scalar(statement) == 119
 
@@ -71,5 +71,5 @@ def test_old_versions_are_not_indexed(db_session: Session, tmp_path: Path) -> No
 
 def test_a_provider_with_the_wrong_dimension_is_refused(db_session: Session) -> None:
     service = IndexingService(db_session, FakeEmbeddingProvider(dimension=8))
-    with pytest.raises(ValueError, match="384"):
+    with pytest.raises(ValueError, match="768"):
         service.index_missing()

@@ -50,7 +50,7 @@ def test_a_text_without_words_still_gets_a_unit_vector() -> None:
 
 def test_the_fake_provider_follows_the_provider_interface() -> None:
     provider: EmbeddingProvider = FakeEmbeddingProvider()
-    assert provider.dimension == 384
+    assert provider.dimension == 768
 
 
 def test_the_provider_name_identifies_the_model_and_the_dimension() -> None:
