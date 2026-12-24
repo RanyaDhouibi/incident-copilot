@@ -21,6 +21,10 @@ class LLMResponse:
     completion_tokens: int
 
 
+class LLMError(RuntimeError):
+    """The language model could not answer: network, rate limit, refused key, unreadable reply."""
+
+
 @runtime_checkable
 class LLMProvider(Protocol):
     """The only boundary between the application and a language model."""

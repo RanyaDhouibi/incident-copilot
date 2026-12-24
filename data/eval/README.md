@@ -557,3 +557,116 @@ Limits:
 - The ceiling assumes that each expected section matches one chunk.
 - Per-category intervals are not printed: the categories have 4 to 20 questions.
 - The intervals of `codes` and `vector` are not paired.
+
+## E12 - A real language model: rules and predictions (written before the measurement)
+
+Until now only a scripted mock and the extractive writer existed. This step adds a real model
+and measures what the README listed as "not measured". Nothing below may be changed after the
+first run. The checker, the prompt and the abstention gate are not touched between this text
+and the first run.
+
+Setup: `openai/gpt-oss-20b` through Groq (OpenAI-compatible API, free tier), temperature 0,
+5 sources per question, abstention threshold -1.0. The 54 development questions are used. They
+shaped the search, so the scores are optimistic. One run per measure, plus a second run for M8.
+The model name and the date are written next to the result: a hosted model can change.
+
+One first try on a single question (not a measurement) already showed 5 statements flagged as
+uncited: a bold title, a line that announces the next line, the first sentence of a step, and
+the two sentences of the freshness note. The predictions below take that into account.
+
+### Measures
+
+| Id | Definition |
+| --- | --- |
+| M1 | Answerable questions that get a written answer (not abstained), out of 50 |
+| M2 | Share of written answers whose citation check is valid |
+| M3 | Written answers that cite a number matching no source |
+| M4 | Share of written answers that cite at least one expected section |
+| M5 | Unanswerable questions that get a written answer |
+| M6 | Share of written answers, with a stale-warned source among the 5, that mention the warning (fixed list of phrases, committed before the run) |
+| M7 | Share of written answers with at least one identifier (a code such as ORD-5101, or text between backticks) that is not found verbatim in the sources shown to the model; also with typographic hyphens replaced by "-" |
+| M8 | Questions whose M2 verdict changes between two runs |
+
+Faithfulness is read by a person: 20 written answers drawn with a fixed seed after the run,
+each judged "supported", "partly supported" or "not supported" against its sources.
+
+### Predictions
+
+| Id | Predicted |
+| --- | --- |
+| M1 | 43 to 49 of 50 |
+| M2 | 15% to 55% |
+| M3 | 0 to 2 |
+| M4 | 55% to 80% |
+| M5 | 0 or 1 |
+| M6 | 60% to 95% |
+| M7 | 10% to 40%, and 5% to 25% after the hyphen replacement |
+| M8 | 0 to 5 |
+| Cost | 60,000 to 110,000 tokens per run, 4 to 20 minutes |
+| Faithfulness | at least 14 of 20 "supported" |
+
+### Decision rule
+
+1. The first run is the baseline. It is reported as measured, whatever the numbers are.
+2. If M2 is below 70%, an optimization step is justified. Allowed changes: the wording of the
+   prompt, and checker rules that can be justified without looking at scores (for example, a
+   title or a line that announces the next line is not a claim).
+3. Each change is evaluated on a NEW set of at least 15 questions, written before looking at
+   any answer. The development set is not used to choose between variants.
+4. A change is kept only if, on the new set, M2 rises by 15 points or more, M4 falls by no more
+   than 5 points, and no unanswerable question gets a written answer. Otherwise it is rejected
+   and recorded as a negative result.
+
+### Limits known in advance
+
+- Development questions, one model, one provider, one period: the numbers describe this
+  setup, not "language models".
+- Temperature 0 does not guarantee identical outputs on a hosted service (this is what M8 shows).
+- M6 and M7 are heuristics. The faithfulness sample is small (20 answers).
+- The corpus is synthetic and written by one author.
+
+## E12 - variant A (written before its run on the new questions)
+
+Changes: `【n】` and non-breaking hyphens are rewritten; titles, lead-in lines and citation-only
+lines are no longer counted as claims (a code block needs a citation next to it); the prompt asks
+for a citation on every sentence and step, and for the most recent value first.
+
+Baseline on `questions_e12.yaml`: 7 of 12 written, 0 of 7 valid. Because the checker changed, the
+M2 rule is applied with **both** sets of answers scored by the new checker. With about 7 written
+answers, one answer is worth 14 points, so these results are only indicative.
+
+## E12 - measured results
+
+`openai/gpt-oss-20b` via Groq, temperature 0, token limit 2000, 5 sources, threshold -1.0.
+Raw results: `results/e12-*.json`.
+
+| Measure (first run, 54 questions) | Predicted | Measured | Right? |
+|---|---|---|---|
+| M1 written answers (of 50) | 43-49 | 47 | yes |
+| M2 valid citation check | 15-55% | 2% (1 of 47) | no |
+| M3 numbers with no source | 0-2 | 0 | yes |
+| M4 expected section cited | 55-80% | 70% | yes |
+| M5 unanswerable with an answer | 0-1 | 0 | yes |
+| M6 stale warning mentioned | 60-95% | 68% (26 of 38) | yes |
+| M7 identifiers not verbatim | 10-40% | 62% | no |
+| M7 after replacing hyphens | 5-25% | 2% | no |
+| Tokens per run | 60,000-110,000 | 58,563 | no |
+| Duration | 4-20 min | 6.4 min | yes |
+| M8 verdicts changed between two runs | 0-5 | 1 | yes |
+
+Second run: 3 calls failed on the network (q01, q02, q10). Verdicts changed: q37 only, but this
+says little when almost every answer fails. On the 44 answers written in both runs, the expected
+section was cited 31 then 26 times, while answers using `【n】` went from 9 to 14: 7 of the 8 losses
+used `【n】`.
+
+Other notes: two earlier attempts aborted (read timeout, empty reply at an 800-token limit) and are
+not counted; a later one reached the limit of 100 requests a day. M6 counts a warning on any of the
+5 sources, even an unused one. Faithfulness was not measured.
+
+### Decision on variant A: adopted
+
+On `questions_e12.yaml`, both sets of answers scored by the new checker: M2 0 of 7 to 6 of 7
+(rule: at least +15 points), M4 5 of 7 to 7 of 7 (rule: falls 5 points at most), no written answer
+to an unanswerable question (0 of 3). Since the old answers still score 0 with the new checker, the
+gain does not come from the checker alone. The sample is very small.
+

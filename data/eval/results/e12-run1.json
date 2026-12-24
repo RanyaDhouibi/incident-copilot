@@ -1,0 +1,1488 @@
+{
+  "meta": {
+    "model": "openai/gpt-oss-20b",
+    "provider": "openai_compatible",
+    "date": "2026-12-23",
+    "questions": 54,
+    "seconds": 381,
+    "threshold": -1.0,
+    "sources_per_answer": 5,
+    "max_tokens": 2000
+  },
+  "measures": {
+    "answerable": 50,
+    "written": 47,
+    "gate_abstained": 3,
+    "model_abstained": 0,
+    "valid": 1,
+    "invalid_number_answers": 0,
+    "cites_expected": 33,
+    "unanswerable": 4,
+    "unanswerable_written": 0,
+    "warned": 38,
+    "warned_mentioned": 26,
+    "bad_identifiers": 29,
+    "bad_identifiers_straightened": 1,
+    "prompt_tokens": 43563,
+    "completion_tokens": 15000,
+    "uncited_kinds": {
+      "title": 22,
+      "other": 135,
+      "freshness note": 32,
+      "lead-in": 18
+    }
+  },
+  "results": [
+    {
+      "question_id": "q01",
+      "category": "symptom",
+      "answerable": true,
+      "written": true,
+      "reason": null,
+      "valid": false,
+      "cited": [
+        3
+      ],
+      "invalid": [],
+      "uncited": [
+        "**What to check when payments‑api returns 5xx after a deploy**",
+        "Search the logs for `PAY‑5021` (database pool exhausted).",
+        "*Note: the runbook may be out of date (last reviewed 2026‑10‑14, newer changelog entries exist).",
+        "Verify the procedure before applying it.*"
+      ],
+      "cites_expected": true,
+      "has_warning": true,
+      "mentions_warning": true,
+      "missing_identifiers": [
+        "PAY‑5021",
+        "PAY‑5034"
+      ],
+      "missing_identifiers_straightened": [],
+      "prompt_tokens": 1131,
+      "completion_tokens": 421,
+      "text": "**What to check when payments‑api returns 5xx after a deploy**\n\n1. Compare the start of the errors with the deploy time: `kubectl rollout history deployment/payments-api -n payments` [3]  \n2. On the “5xx by version” dashboard panel, verify whether the errors come only from the new version [3]  \n3. Search the logs for `PAY‑5021` (database pool exhausted). If you see `PAY‑5034` instead, follow the “PAY‑5034 Cardlink timeouts” section [3]  \n4. Check the database pool usage – the service is configured with `DB_POOL_MAX=50` connections per pod, and `pay-db` accepts at most 600 connections in total [3]  \n5. Read the changelog for the last deploy of payments‑api and look for configuration changes [3]  \n\n*Note: the runbook may be out of date (last reviewed 2026‑10‑14, newer changelog entries exist). Verify the procedure before applying it.*"
+    },
+    {
+      "question_id": "q02",
+      "category": "symptom",
+      "answerable": true,
+      "written": true,
+      "reason": null,
+      "valid": false,
+      "cited": [],
+      "invalid": [],
+      "uncited": [
+        "Roll back the deployment to the previous stable revision:",
+        "kubectl rollout undo deployment/payments-api -n payments",
+        "This reverts the `payments-api` deployment to the last successful image.",
+        "*NOTE: The runbook is marked as possibly out‑of‑date; verify the procedure against the current environment before executing.*【5】"
+      ],
+      "cites_expected": false,
+      "has_warning": true,
+      "mentions_warning": true,
+      "missing_identifiers": [],
+      "missing_identifiers_straightened": [],
+      "prompt_tokens": 958,
+      "completion_tokens": 304,
+      "text": "1. Roll back the deployment to the previous stable revision:  \n   ```bash\n   kubectl rollout undo deployment/payments-api -n payments\n   ```  \n   This reverts the `payments-api` deployment to the last successful image.  \n\n   *NOTE: The runbook is marked as possibly out‑of‑date; verify the procedure against the current environment before executing.*【5】"
+    },
+    {
+      "question_id": "q03",
+      "category": "symptom",
+      "answerable": true,
+      "written": true,
+      "reason": null,
+      "valid": false,
+      "cited": [
+        5
+      ],
+      "invalid": [],
+      "uncited": [
+        "Roll back the recent deployment that triggered the pool exhaustion.",
+        "kubectl rollout undo deployment/orders-api -n orders",
+        "Do **not** scale out the orders‑api deployment while the `ORD‑5101` error persists.",
+        "> **NOTE:** The runbook was last reviewed on 2026‑10‑27 and there have been newer releases (v6.7.0, v6.7.1, v6.8.0).",
+        "Verify that the rollback procedure still applies before executing it."
+      ],
+      "cites_expected": true,
+      "has_warning": true,
+      "mentions_warning": true,
+      "missing_identifiers": [
+        "ORD‑5101"
+      ],
+      "missing_identifiers_straightened": [],
+      "prompt_tokens": 850,
+      "completion_tokens": 278,
+      "text": "**Recovery steps**\n\n1. Roll back the recent deployment that triggered the pool exhaustion.  \n   ```bash\n   kubectl rollout undo deployment/orders-api -n orders\n   ```  \n   [5]  \n2. Do **not** scale out the orders‑api deployment while the `ORD‑5101` error persists.  \n   [5]  \n\n> **NOTE:** The runbook was last reviewed on 2026‑10‑27 and there have been newer releases (v6.7.0, v6.7.1, v6.8.0). Verify that the rollback procedure still applies before executing it."
+    },
+    {
+      "question_id": "q04",
+      "category": "symptom",
+      "answerable": true,
+      "written": true,
+      "reason": null,
+      "valid": false,
+      "cited": [
+        1,
+        3
+      ],
+      "invalid": [],
+      "uncited": [
+        "**Mitigation steps for a growing `payments.settle` queue**",
+        "Verify the queue depth and consumer status",
+        "Check the depth of `payments.settle` and the number of active consumers on the dashboard.",
+        "Confirm that all 6 pods are running:",
+        "kubectl get pods -n payments -l app=payments-worker",
+        "Identify a poison message",
+        "Search the logs for the error code `PWK-3110` (message handler crash).",
+        "If the same message ID appears repeatedly, it is likely a poison message blocking the queue.",
+        "Move the poison message to the dead‑letter queue",
+        "mqctl dlq move --queue payments.settle --count 1",
+        "After moving, confirm that the queue depth starts to decrease within 5 minutes.",
+        "Do **not** purge the queue – it contains settlement messages that cannot be recreated.",
+        "File a ticket with the payments team, including the message ID of the poison message.",
+        "> **NOTE:** The runbook was last reviewed on 2026‑09‑30 and a newer changelog entry (v1.10.0, 2026‑11‑25) exists.",
+        "Verify that the procedure is still current before applying it."
+      ],
+      "cites_expected": true,
+      "has_warning": true,
+      "mentions_warning": true,
+      "missing_identifiers": [],
+      "missing_identifiers_straightened": [],
+      "prompt_tokens": 982,
+      "completion_tokens": 407,
+      "text": "**Mitigation steps for a growing `payments.settle` queue**\n\n1. Verify the queue depth and consumer status  \n   - Check the depth of `payments.settle` and the number of active consumers on the dashboard.  \n   - Confirm that all 6 pods are running:  \n     ```bash\n     kubectl get pods -n payments -l app=payments-worker\n     ```  \n   [3]\n\n2. Identify a poison message  \n   - Search the logs for the error code `PWK-3110` (message handler crash).  \n   - If the same message ID appears repeatedly, it is likely a poison message blocking the queue.  \n   [3]\n\n3. Move the poison message to the dead‑letter queue  \n   ```bash\n   mqctl dlq move --queue payments.settle --count 1\n   ```  \n   - After moving, confirm that the queue depth starts to decrease within 5 minutes.  \n   [1]\n\n4. Do **not** purge the queue – it contains settlement messages that cannot be recreated.  \n   [1]\n\n5. File a ticket with the payments team, including the message ID of the poison message.  \n   [1]\n\n> **NOTE:** The runbook was last reviewed on 2026‑09‑30 and a newer changelog entry (v1.10.0, 2026‑11‑25) exists. Verify that the procedure is still current before applying it."
+    },
+    {
+      "question_id": "q05",
+      "category": "symptom",
+      "answerable": true,
+      "written": true,
+      "reason": null,
+      "valid": false,
+      "cited": [
+        1,
+        2
+      ],
+      "invalid": [],
+      "uncited": [
+        "**Refunds stuck in PENDING – quick‑start guide**",
+        "1.1 Search the logs for the idempotency‑key conflict marker `PWK‑3207`.",
+        "1.2 Verify the refund status in the ledger:",
+        "SELECT status FROM refunds WHERE id = '<refund_id>';",
+        "**Mitigate based on ledger result**",
+        "2.1 If the ledger shows the refund as **COMPLETED**, simply mark the message as processed and do **not** replay it.",
+        "2.2 If the ledger shows **no refund**, obtain approval from the finance on‑call team and then replay the message with:",
+        "mqctl replay --message <id>",
+        "> **⚠️ WARNING** – The runbook was last reviewed on 2026‑09‑30 and a newer changelog entry (v1.10.0, 2026‑11‑25) exists.",
+        "Verify the procedure against the latest documentation before applying it."
+      ],
+      "cites_expected": true,
+      "has_warning": true,
+      "mentions_warning": true,
+      "missing_identifiers": [
+        "PWK‑3207"
+      ],
+      "missing_identifiers_straightened": [],
+      "prompt_tokens": 893,
+      "completion_tokens": 394,
+      "text": "**Refunds stuck in PENDING – quick‑start guide**\n\n1. **Diagnose the cause**  \n   1.1 Search the logs for the idempotency‑key conflict marker `PWK‑3207`.  \n   1.2 Verify the refund status in the ledger:  \n   ```sql\n   SELECT status FROM refunds WHERE id = '<refund_id>';\n   ```  \n   [2]\n\n2. **Mitigate based on ledger result**  \n   2.1 If the ledger shows the refund as **COMPLETED**, simply mark the message as processed and do **not** replay it.  \n   2.2 If the ledger shows **no refund**, obtain approval from the finance on‑call team and then replay the message with:  \n   ```bash\n   mqctl replay --message <id>\n   ```  \n   [1]\n\n> **⚠️ WARNING** – The runbook was last reviewed on 2026‑09‑30 and a newer changelog entry (v1.10.0, 2026‑11‑25) exists. Verify the procedure against the latest documentation before applying it."
+    },
+    {
+      "question_id": "q06",
+      "category": "symptom",
+      "answerable": true,
+      "written": true,
+      "reason": null,
+      "valid": false,
+      "cited": [
+        2,
+        3,
+        4,
+        5
+      ],
+      "invalid": [],
+      "uncited": [
+        "**Fix login failures after a signing‑key rotation**",
+        "Republish the key that was removed during the rotation:",
+        "authctl keys republish --kid <kid>",
+        "Wait ~10 minutes for the gateway’s JWKS cache to expire.",
+        "Ensure the old signing key remains published for at least 48 hours after any rotation.",
+        "This is now enforced in auth‑service v4.2.0 and was added as a post‑mortem action item.",
+        "> **Note:** The rotation job previously removed the old key immediately, causing tokens signed with it to be rejected while still valid.",
+        "The 48‑hour retention and the 10‑minute cache‑flush mitigate this issue.",
+        "Verify the current version of auth‑service and confirm the key is still published before retrying logins."
+      ],
+      "cites_expected": true,
+      "has_warning": false,
+      "mentions_warning": false,
+      "missing_identifiers": [],
+      "missing_identifiers_straightened": [],
+      "prompt_tokens": 740,
+      "completion_tokens": 379,
+      "text": "**Fix login failures after a signing‑key rotation**\n\n1. Republish the key that was removed during the rotation:  \n   ```bash\n   authctl keys republish --kid <kid>\n   ```  \n   [2]\n\n2. Wait ~10 minutes for the gateway’s JWKS cache to expire.  \n   [2][4]\n\n3. Ensure the old signing key remains published for at least 48 hours after any rotation.  \n   This is now enforced in auth‑service v4.2.0 and was added as a post‑mortem action item.  \n   [3][5]\n\n> **Note:** The rotation job previously removed the old key immediately, causing tokens signed with it to be rejected while still valid. The 48‑hour retention and the 10‑minute cache‑flush mitigate this issue. Verify the current version of auth‑service and confirm the key is still published before retrying logins."
+    },
+    {
+      "question_id": "q07",
+      "category": "symptom",
+      "answerable": true,
+      "written": true,
+      "reason": null,
+      "valid": false,
+      "cited": [
+        1,
+        2,
+        4
+      ],
+      "invalid": [],
+      "uncited": [
+        "**Steps to investigate “new products do not show up in catalog search”**",
+        "**Check indexing lag** – Open the “Indexing lag” panel; a lag > 10 min indicates the index is behind.",
+        "**Verify the consumer** – Ensure the `catalog-indexer` service is running and healthy.",
+        "**Rebuild the index** – If lag persists, trigger a full rebuild using the `reindex-catalog` job in the `search‑ops` pipeline (the old `searchctl reindex` command no longer exists).",
+        "**Confirm the active index** – After reindexing, verify that the catalog is pointing to the correct index (`catalog_v9` in v5.0.0).",
+        "> **NOTE:** The runbook was last reviewed in 2025‑06‑18 and may be out of date.",
+        "Verify the current procedures before applying them."
+      ],
+      "cites_expected": true,
+      "has_warning": true,
+      "mentions_warning": true,
+      "missing_identifiers": [
+        "search‑ops"
+      ],
+      "missing_identifiers_straightened": [],
+      "prompt_tokens": 890,
+      "completion_tokens": 364,
+      "text": "**Steps to investigate “new products do not show up in catalog search”**\n\n1. **Check indexing lag** – Open the “Indexing lag” panel; a lag > 10 min indicates the index is behind.  \n   [4]\n\n2. **Verify the consumer** – Ensure the `catalog-indexer` service is running and healthy.  \n   [4]\n\n3. **Rebuild the index** – If lag persists, trigger a full rebuild using the `reindex-catalog` job in the `search‑ops` pipeline (the old `searchctl reindex` command no longer exists).  \n   [1][2]\n\n4. **Confirm the active index** – After reindexing, verify that the catalog is pointing to the correct index (`catalog_v9` in v5.0.0).  \n   [1]\n\n> **NOTE:** The runbook was last reviewed in 2025‑06‑18 and may be out of date. Verify the current procedures before applying them."
+    },
+    {
+      "question_id": "q08",
+      "category": "symptom",
+      "answerable": true,
+      "written": true,
+      "reason": null,
+      "valid": false,
+      "cited": [
+        4
+      ],
+      "invalid": [],
+      "uncited": [
+        "**Mitigation steps for slow catalog search (p95 latency > 800 ms)**",
+        "**Clear the query cache** – run",
+        "**Check heap usage** – if the heap remains high after clearing the cache, the cluster may be under‑provisioned.",
+        "> **NOTE:** The runbook was last reviewed in 2025‑06‑18 and newer changelog entries exist (v5.0.0, v5.1.0).",
+        "Verify that the procedure still applies before executing."
+      ],
+      "cites_expected": false,
+      "has_warning": true,
+      "mentions_warning": true,
+      "missing_identifiers": [],
+      "missing_identifiers_straightened": [],
+      "prompt_tokens": 955,
+      "completion_tokens": 291,
+      "text": "**Mitigation steps for slow catalog search (p95 latency > 800 ms)**  \n\n1. **Clear the query cache** – run  \n   ```bash\n   searchctl cache clear\n   ```  \n   This removes stale cached queries that can slow down response times. [4]  \n\n2. **Check heap usage** – if the heap remains high after clearing the cache, the cluster may be under‑provisioned.  \n   * Ask the platform team to add an additional data node to the `search-es` cluster. [4]  \n\n> **NOTE:** The runbook was last reviewed in 2025‑06‑18 and newer changelog entries exist (v5.0.0, v5.1.0). Verify that the procedure still applies before executing."
+    },
+    {
+      "question_id": "q09",
+      "category": "symptom",
+      "answerable": true,
+      "written": false,
+      "reason": "weak_evidence",
+      "valid": false,
+      "cited": [],
+      "invalid": [],
+      "uncited": [],
+      "cites_expected": false,
+      "has_warning": true,
+      "mentions_warning": false,
+      "missing_identifiers": [],
+      "missing_identifiers_straightened": [],
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "text": "The documentation does not contain enough evidence to answer this question."
+    },
+    {
+      "question_id": "q10",
+      "category": "symptom",
+      "answerable": true,
+      "written": true,
+      "reason": null,
+      "valid": false,
+      "cited": [
+        1,
+        4
+      ],
+      "invalid": [],
+      "uncited": [
+        "**Steps to investigate and mitigate the slow payment pages (no log errors)**",
+        "**Diagnose the cache** – Check the hit ratio of the `pay-cache`.",
+        "A ratio below 80 % indicates a cold or corrupted pricing cache, which can cause latency without generating errors.",
+        "**Mitigate by flushing the cache** –",
+        "Run `payctl flush-cache` to purge the pricing cache.",
+        "Monitor the hit ratio for the next ~10 minutes to confirm it recovers.",
+        "Avoid purging more than once per hour to prevent repeated cache misses.",
+        "> **NOTE:** The runbook was last reviewed on 2026‑10‑14 and newer changelog entries exist (v2.14.0, v2.14.1).",
+        "Verify the procedure against the current deployment before applying."
+      ],
+      "cites_expected": true,
+      "has_warning": true,
+      "mentions_warning": true,
+      "missing_identifiers": [],
+      "missing_identifiers_straightened": [],
+      "prompt_tokens": 1047,
+      "completion_tokens": 336,
+      "text": "**Steps to investigate and mitigate the slow payment pages (no log errors)**  \n\n1. **Diagnose the cache** – Check the hit ratio of the `pay-cache`. A ratio below 80 % indicates a cold or corrupted pricing cache, which can cause latency without generating errors.  \n   *[1]*  \n\n2. **Mitigate by flushing the cache** –  \n   1. Run `payctl flush-cache` to purge the pricing cache.  \n   2. Monitor the hit ratio for the next ~10 minutes to confirm it recovers.  \n   3. Avoid purging more than once per hour to prevent repeated cache misses.  \n   *[4]*  \n\n> **NOTE:** The runbook was last reviewed on 2026‑10‑14 and newer changelog entries exist (v2.14.0, v2.14.1). Verify the procedure against the current deployment before applying."
+    },
+    {
+      "question_id": "q11",
+      "category": "error_code",
+      "answerable": true,
+      "written": true,
+      "reason": null,
+      "valid": false,
+      "cited": [],
+      "invalid": [],
+      "uncited": [
+        "PAY‑5021 indicates that the **database connection pool is exhausted** (the payments‑api pod is using more than 90 % of its DB pool).【1】【3】"
+      ],
+      "cites_expected": false,
+      "has_warning": true,
+      "mentions_warning": false,
+      "missing_identifiers": [
+        "PAY‑5021"
+      ],
+      "missing_identifiers_straightened": [],
+      "prompt_tokens": 1070,
+      "completion_tokens": 184,
+      "text": "PAY‑5021 indicates that the **database connection pool is exhausted** (the payments‑api pod is using more than 90 % of its DB pool).【1】【3】"
+    },
+    {
+      "question_id": "q12",
+      "category": "error_code",
+      "answerable": true,
+      "written": true,
+      "reason": null,
+      "valid": false,
+      "cited": [
+        1,
+        2,
+        4
+      ],
+      "invalid": [],
+      "uncited": [
+        "PAY‑5034 is a Cardlink timeout error.",
+        "If the errors correlate with a recent deploy and high Cardlink latency, investigate any recent changes to Cardlink integration or network conditions.",
+        "If the issue persists, consider rolling back the latest deployment or increasing the timeout settings for Cardlink calls."
+      ],
+      "cites_expected": false,
+      "has_warning": true,
+      "mentions_warning": true,
+      "missing_identifiers": [
+        "PAY‑5034",
+        "PAY‑5021"
+      ],
+      "missing_identifiers_straightened": [],
+      "prompt_tokens": 981,
+      "completion_tokens": 558,
+      "text": "PAY‑5034 is a Cardlink timeout error.  \nFollow the runbook steps for this symptom (note the warning that the runbook may be out of date) [2]:\n\n1. **Check when the errors started** – compare the first PAY‑5034 log timestamp with the last deployment time of `payments-api` (`kubectl rollout history deployment/payments-api -n payments`) [2].\n2. **Verify the version** – on the “5xx by version” dashboard panel, confirm that the errors are coming only from the new version [2].\n3. **Inspect Cardlink latency** – look at the Cardlink latency metrics; a p99 > 3 s triggers the `PaymentsApiCardlinkLatency` alert and is associated with PAY‑5034 [4].\n4. **Review recent changelog entries** – the latest change (v2.13.2) added logging of the Cardlink request ID for every PAY‑5034 error, which can help trace the failing request [1].\n5. **Check database pool usage** – although PAY‑5034 is a Cardlink timeout, ensure the DB pool isn’t exhausted (PAY‑5021) by verifying `DB_POOL_MAX=50` per pod and the total `pay-db` limit of 600 connections [2].\n\nIf the errors correlate with a recent deploy and high Cardlink latency, investigate any recent changes to Cardlink integration or network conditions. If the issue persists, consider rolling back the latest deployment or increasing the timeout settings for Cardlink calls."
+    },
+    {
+      "question_id": "q13",
+      "category": "error_code",
+      "answerable": true,
+      "written": true,
+      "reason": null,
+      "valid": false,
+      "cited": [
+        1,
+        4,
+        5
+      ],
+      "invalid": [],
+      "uncited": [
+        "**PWK‑3110 is a poison‑message error.**",
+        "Follow the runbook steps and move the offending message to the dead‑letter queue:",
+        "**Check queue depth** – confirm the backlog is still high.",
+        "**Search logs for PWK‑3110** – locate the repeated message ID.",
+        "**Verify all worker pods** – ensure the workers are healthy.",
+        "**Move the poison message to the DLQ** – use `mqctl dlq move` (or the equivalent command).",
+        "**Verify backlog reduction** – the queue should start clearing after the move.",
+        "> **NOTE:** The runbook was last reviewed 2026‑09‑30 and a newer changelog entry (v1.10.0, 2026‑11‑25) indicates that messages now move to the DLQ after 5 failures instead of retrying indefinitely.",
+        "Verify the current behavior before applying the procedure."
+      ],
+      "cites_expected": true,
+      "has_warning": true,
+      "mentions_warning": true,
+      "missing_identifiers": [
+        "PWK‑3110"
+      ],
+      "missing_identifiers_straightened": [],
+      "prompt_tokens": 923,
+      "completion_tokens": 405,
+      "text": "**PWK‑3110 is a poison‑message error.**  \nFollow the runbook steps and move the offending message to the dead‑letter queue:\n\n1. **Check queue depth** – confirm the backlog is still high.  \n   *Source: [1]*  \n2. **Search logs for PWK‑3110** – locate the repeated message ID.  \n   *Source: [1]*  \n3. **Verify all worker pods** – ensure the workers are healthy.  \n   *Source: [1]*  \n4. **Move the poison message to the DLQ** – use `mqctl dlq move` (or the equivalent command).  \n   *Source: [4]*  \n5. **Verify backlog reduction** – the queue should start clearing after the move.  \n   *Source: [4]*  \n\n> **NOTE:** The runbook was last reviewed 2026‑09‑30 and a newer changelog entry (v1.10.0, 2026‑11‑25) indicates that messages now move to the DLQ after 5 failures instead of retrying indefinitely. Verify the current behavior before applying the procedure.  \n> *Source: [5]*"
+    },
+    {
+      "question_id": "q14",
+      "category": "error_code",
+      "answerable": true,
+      "written": true,
+      "reason": null,
+      "valid": false,
+      "cited": [
+        1,
+        2
+      ],
+      "invalid": [],
+      "uncited": [
+        "**Fixing AUTH‑5003 (session store unavailable)**",
+        "(Do not flush the session store; it logs out all users.)"
+      ],
+      "cites_expected": true,
+      "has_warning": false,
+      "mentions_warning": false,
+      "missing_identifiers": [
+        "AUTH‑5003"
+      ],
+      "missing_identifiers_straightened": [],
+      "prompt_tokens": 729,
+      "completion_tokens": 280,
+      "text": "**Fixing AUTH‑5003 (session store unavailable)**  \n\n1. Verify the session store health: run `redisctl status auth-sessions` [2].  \n2. If the store is down, trigger a failover: `redisctl failover auth-sessions` [1].  \n3. After the failover, confirm that the login success rate is above 99 % within 5 minutes [1].  \n\n(Do not flush the session store; it logs out all users.)"
+    },
+    {
+      "question_id": "q15",
+      "category": "error_code",
+      "answerable": true,
+      "written": true,
+      "reason": null,
+      "valid": false,
+      "cited": [
+        1,
+        2,
+        4
+      ],
+      "invalid": [],
+      "uncited": [
+        "**Mitigation for ORD‑5102 (inventory lock timeout)**",
+        "**Check the nightly inventory sync job** – it can hold locks for up to 20 min.",
+        "**Terminate long‑running transactions** – any session older than 60 s that is blocking inventory locks should be killed (after DBA approval).",
+        "**Consider upgrading to the latest release** – v6.8.0 sets `lock_timeout=5s` for inventory reservation transactions, which reduces ORD‑5102 errors.",
+        "> **⚠️ Note:** The runbook was last reviewed on 2026‑10‑27 and newer changelog entries exist (v6.7.0, v6.7.1, v6.8.0).",
+        "Verify the procedure against the current deployment before applying."
+      ],
+      "cites_expected": true,
+      "has_warning": true,
+      "mentions_warning": true,
+      "missing_identifiers": [
+        "ORD‑5102"
+      ],
+      "missing_identifiers_straightened": [],
+      "prompt_tokens": 893,
+      "completion_tokens": 523,
+      "text": "**Mitigation for ORD‑5102 (inventory lock timeout)**  \n\n1. **Check the nightly inventory sync job** – it can hold locks for up to 20 min.  \n   *Run:* `SELECT pid, now() - xact_start AS age, query FROM pg_stat_activity WHERE state != 'idle' ORDER BY age DESC LIMIT 10;` [2]  \n   *If `inv-sync` is running, wait for it to finish or pause it:* `jobctl pause inv-sync` [1]  \n\n2. **Terminate long‑running transactions** – any session older than 60 s that is blocking inventory locks should be killed (after DBA approval).  \n   *Run:* `SELECT pg_terminate_backend(<pid>)` [1]  \n\n3. **Consider upgrading to the latest release** – v6.8.0 sets `lock_timeout=5s` for inventory reservation transactions, which reduces ORD‑5102 errors.  \n   *Changelog note:* “Fix: inventory reservation transactions now use `lock_timeout=5s`” [4]  \n\n> **⚠️ Note:** The runbook was last reviewed on 2026‑10‑27 and newer changelog entries exist (v6.7.0, v6.7.1, v6.8.0). Verify the procedure against the current deployment before applying."
+    },
+    {
+      "question_id": "q16",
+      "category": "error_code",
+      "answerable": true,
+      "written": true,
+      "reason": null,
+      "valid": false,
+      "cited": [],
+      "invalid": [],
+      "uncited": [
+        "**Fix for NTF‑4502 (TextBridge authentication failure)**",
+        "Rotate the TextBridge API key in the secrets manager.",
+        "Restart the notification‑service deployment:",
+        "kubectl rollout restart deployment/notification-service -n engagement",
+        "*Note: The runbook may be out of date (last reviewed 2025‑02‑10; newer releases v3.2.0/3.2.1).",
+        "Verify the current procedure before applying it.*【1】【2】"
+      ],
+      "cites_expected": false,
+      "has_warning": true,
+      "mentions_warning": true,
+      "missing_identifiers": [
+        "NTF‑4502"
+      ],
+      "missing_identifiers_straightened": [],
+      "prompt_tokens": 964,
+      "completion_tokens": 315,
+      "text": "**Fix for NTF‑4502 (TextBridge authentication failure)**  \n1. Rotate the TextBridge API key in the secrets manager.  \n2. Restart the notification‑service deployment:  \n   ```bash\n   kubectl rollout restart deployment/notification-service -n engagement\n   ```  \n\n*Note: The runbook may be out of date (last reviewed 2025‑02‑10; newer releases v3.2.0/3.2.1). Verify the current procedure before applying it.*【1】【2】"
+    },
+    {
+      "question_id": "q17",
+      "category": "error_code",
+      "answerable": true,
+      "written": true,
+      "reason": null,
+      "valid": false,
+      "cited": [
+        1,
+        2
+      ],
+      "invalid": [],
+      "uncited": [
+        "**Steps to handle a PWK‑3207 idempotency conflict on a refund**",
+        "Search the logs for the error code `PWK-3207` to identify the conflicting idempotency key.",
+        "Look up the refund in the ledger to see its current status:",
+        "SELECT status FROM refunds WHERE id = '<refund_id>';",
+        "**If the ledger shows the refund as `COMPLETED`** – mark the message as processed and do not run the refund again.",
+        "**If the ledger shows no refund** – request approval from the finance on‑call before replaying the message with:",
+        "mqctl replay --message <id>",
+        "*Note: The runbook may be out of date (last reviewed 2026‑09‑30, newer changelog entry v1.10.0).",
+        "Verify the procedure before applying it.*"
+      ],
+      "cites_expected": true,
+      "has_warning": true,
+      "mentions_warning": true,
+      "missing_identifiers": [
+        "PWK‑3207"
+      ],
+      "missing_identifiers_straightened": [],
+      "prompt_tokens": 921,
+      "completion_tokens": 363,
+      "text": "**Steps to handle a PWK‑3207 idempotency conflict on a refund**\n\n1. Search the logs for the error code `PWK-3207` to identify the conflicting idempotency key.  \n   [1]  \n2. Look up the refund in the ledger to see its current status:  \n   ```sql\n   SELECT status FROM refunds WHERE id = '<refund_id>';\n   ```  \n   [1]  \n3. **If the ledger shows the refund as `COMPLETED`** – mark the message as processed and do not run the refund again.  \n   [2]  \n4. **If the ledger shows no refund** – request approval from the finance on‑call before replaying the message with:  \n   ```bash\n   mqctl replay --message <id>\n   ```  \n   [2]  \n\n*Note: The runbook may be out of date (last reviewed 2026‑09‑30, newer changelog entry v1.10.0). Verify the procedure before applying it.*"
+    },
+    {
+      "question_id": "q18",
+      "category": "error_code",
+      "answerable": true,
+      "written": true,
+      "reason": null,
+      "valid": false,
+      "cited": [
+        1
+      ],
+      "invalid": [],
+      "uncited": [
+        "Yes – you can unlock individual accounts that have been locked by AUTH‑4290.",
+        "Verify the user’s identity.",
+        "Run: `authctl user unlock --email <email>` to unlock that account.",
+        "If the lockouts are coming from a single IP range (credential‑stuffing pattern), do **not** unlock accounts in bulk; instead contact the security on‑call team."
+      ],
+      "cites_expected": true,
+      "has_warning": false,
+      "mentions_warning": false,
+      "missing_identifiers": [
+        "AUTH‑4290"
+      ],
+      "missing_identifiers_straightened": [],
+      "prompt_tokens": 736,
+      "completion_tokens": 287,
+      "text": "Yes – you can unlock individual accounts that have been locked by AUTH‑4290.  \n1. Verify the user’s identity.  \n2. Run: `authctl user unlock --email <email>` to unlock that account.  \nIf the lockouts are coming from a single IP range (credential‑stuffing pattern), do **not** unlock accounts in bulk; instead contact the security on‑call team.  \n\n[1]"
+    },
+    {
+      "question_id": "q19",
+      "category": "alert",
+      "answerable": true,
+      "written": true,
+      "reason": null,
+      "valid": false,
+      "cited": [
+        1
+      ],
+      "invalid": [],
+      "uncited": [
+        "The **PaymentsApiHighErrorRate** alert indicates that for a continuous 5‑minute period, more than **5 %** of requests to the `payments-api` service are returning **5xx** HTTP status codes.",
+        "It suggests checking recent deployments and database pool usage first."
+      ],
+      "cites_expected": true,
+      "has_warning": false,
+      "mentions_warning": false,
+      "missing_identifiers": [
+        "PAY‑5021",
+        "PAY‑5034"
+      ],
+      "missing_identifiers_straightened": [],
+      "prompt_tokens": 897,
+      "completion_tokens": 186,
+      "text": "The **PaymentsApiHighErrorRate** alert indicates that for a continuous 5‑minute period, more than **5 %** of requests to the `payments-api` service are returning **5xx** HTTP status codes. It suggests checking recent deployments and database pool usage first. The alert is associated with error codes **PAY‑5021** and **PAY‑5034**. [1]"
+    },
+    {
+      "question_id": "q20",
+      "category": "alert",
+      "answerable": true,
+      "written": true,
+      "reason": null,
+      "valid": false,
+      "cited": [
+        3,
+        4
+      ],
+      "invalid": [],
+      "uncited": [
+        "**OrdersEventsConsumerLag (ORD‑6001) is firing**",
+        "Check the lag per partition on the dashboard.",
+        "Verify the number of running consumers.",
+        "Scale the consumer group up to a maximum of 12 pods (the topic has 12 partitions).",
+        "If only one partition lags, search the logs for a poison message.",
+        "> **NOTE:** The runbook may be out of date (last reviewed 2026‑10‑27).",
+        "Verify the procedure against the latest documentation before applying."
+      ],
+      "cites_expected": false,
+      "has_warning": true,
+      "mentions_warning": true,
+      "missing_identifiers": [
+        "ORD‑6001"
+      ],
+      "missing_identifiers_straightened": [],
+      "prompt_tokens": 929,
+      "completion_tokens": 261,
+      "text": "**OrdersEventsConsumerLag (ORD‑6001) is firing**\n\n1. **Diagnose**  \n   1.1. Check the lag per partition on the dashboard.  \n   1.2. Verify the number of running consumers.  \n   [3]  \n\n2. **Mitigate**  \n   2.1. Scale the consumer group up to a maximum of 12 pods (the topic has 12 partitions).  \n   2.2. If only one partition lags, search the logs for a poison message.  \n   [4]  \n\n> **NOTE:** The runbook may be out of date (last reviewed 2026‑10‑27). Verify the procedure against the latest documentation before applying."
+    },
+    {
+      "question_id": "q21",
+      "category": "alert",
+      "answerable": true,
+      "written": true,
+      "reason": null,
+      "valid": false,
+      "cited": [
+        1
+      ],
+      "invalid": [],
+      "uncited": [
+        "The **SearchIndexingLag** alert fires when the search indexing lag exceeds 10 minutes for a sustained period:"
+      ],
+      "cites_expected": true,
+      "has_warning": true,
+      "mentions_warning": false,
+      "missing_identifiers": [
+        "SRCH‑2002"
+      ],
+      "missing_identifiers_straightened": [],
+      "prompt_tokens": 869,
+      "completion_tokens": 210,
+      "text": "The **SearchIndexingLag** alert fires when the search indexing lag exceeds 10 minutes for a sustained period:\n\n1. **Condition**: `search_indexing_lag_seconds > 600` for **5 minutes** [1].  \n2. When this condition is met, the alert is triggered with error code **SRCH‑2002** on the `search-service` component [1]."
+    },
+    {
+      "question_id": "q22",
+      "category": "alert",
+      "answerable": true,
+      "written": true,
+      "reason": null,
+      "valid": false,
+      "cited": [],
+      "invalid": [],
+      "uncited": [
+        "The alert that warns you the nightly settlement did not complete is **PaymentsSettlementLate**【1】."
+      ],
+      "cites_expected": false,
+      "has_warning": true,
+      "mentions_warning": false,
+      "missing_identifiers": [],
+      "missing_identifiers_straightened": [],
+      "prompt_tokens": 851,
+      "completion_tokens": 85,
+      "text": "The alert that warns you the nightly settlement did not complete is **PaymentsSettlementLate**【1】."
+    },
+    {
+      "question_id": "q23",
+      "category": "alert",
+      "answerable": true,
+      "written": false,
+      "reason": "weak_evidence",
+      "valid": false,
+      "cited": [],
+      "invalid": [],
+      "uncited": [],
+      "cites_expected": false,
+      "has_warning": false,
+      "mentions_warning": false,
+      "missing_identifiers": [],
+      "missing_identifiers_straightened": [],
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "text": "The documentation does not contain enough evidence to answer this question."
+    },
+    {
+      "question_id": "q24",
+      "category": "alert",
+      "answerable": true,
+      "written": true,
+      "reason": null,
+      "valid": false,
+      "cited": [
+        2,
+        3,
+        4
+      ],
+      "invalid": [],
+      "uncited": [
+        "Scale the notification‑service workers up to 8 pods:",
+        "kubectl scale deployment/notification-service --replicas=8 -n engagement",
+        "Verify the current procedure before applying it."
+      ],
+      "cites_expected": true,
+      "has_warning": true,
+      "mentions_warning": true,
+      "missing_identifiers": [],
+      "missing_identifiers_straightened": [],
+      "prompt_tokens": 883,
+      "completion_tokens": 265,
+      "text": "1. Scale the notification‑service workers up to 8 pods:  \n   ```bash\n   kubectl scale deployment/notification-service --replicas=8 -n engagement\n   ```  \n   (See source [3] for the command.)  \n\n**NOTE:** The runbook may be out of date (see the WARNING in sources [2]–[4]). Verify the current procedure before applying it."
+    },
+    {
+      "question_id": "q25",
+      "category": "service_confusion",
+      "answerable": true,
+      "written": true,
+      "reason": null,
+      "valid": false,
+      "cited": [
+        3,
+        4
+      ],
+      "invalid": [],
+      "uncited": [
+        "**Mitigation steps for a backed‑up `payments.settle` queue**",
+        "Move the poison message to the dead‑letter queue:",
+        "**Diagnosis checklist (if the backlog persists)**",
+        "Search the logs for `PWK-3110` (message handler crash).",
+        "*Note: The runbook contains a warning that it may be out of date (last reviewed 2026‑09‑30, newer changelog entry v1.10.0 2026‑11‑25).",
+        "Verify the current procedure before applying it.*"
+      ],
+      "cites_expected": true,
+      "has_warning": true,
+      "mentions_warning": true,
+      "missing_identifiers": [],
+      "missing_identifiers_straightened": [],
+      "prompt_tokens": 1031,
+      "completion_tokens": 362,
+      "text": "**Mitigation steps for a backed‑up `payments.settle` queue**\n\n1. Move the poison message to the dead‑letter queue:  \n   `mqctl dlq move --queue payments.settle --count 1` [3]  \n2. Verify that the queue depth starts to decrease within 5 minutes [3]  \n3. **Do not purge** the queue – it contains settlement messages that cannot be recreated [3]  \n4. File a ticket for the payments team with the message ID [3]  \n\n**Diagnosis checklist (if the backlog persists)**\n\n1. Check the queue depth of `payments.settle` and the number of active consumers on the dashboard [4]  \n2. Search the logs for `PWK-3110` (message handler crash). If the same message ID appears repeatedly, a poison message is blocking the queue [4]  \n3. Confirm that all 6 pods are running: `kubectl get pods -n payments -l app=payments-worker` [4]  \n\n*Note: The runbook contains a warning that it may be out of date (last reviewed 2026‑09‑30, newer changelog entry v1.10.0 2026‑11‑25). Verify the current procedure before applying it.*"
+    },
+    {
+      "question_id": "q26",
+      "category": "service_confusion",
+      "answerable": true,
+      "written": false,
+      "reason": "weak_evidence",
+      "valid": false,
+      "cited": [],
+      "invalid": [],
+      "uncited": [],
+      "cites_expected": false,
+      "has_warning": true,
+      "mentions_warning": false,
+      "missing_identifiers": [],
+      "missing_identifiers_straightened": [],
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "text": "The documentation does not contain enough evidence to answer this question."
+    },
+    {
+      "question_id": "q27",
+      "category": "service_confusion",
+      "answerable": true,
+      "written": true,
+      "reason": null,
+      "valid": false,
+      "cited": [],
+      "invalid": [],
+      "uncited": [
+        "Run the settlement controller with the resume flag:",
+        "The job is idempotent and will continue from the last committed batch.",
+        "*Note: The runbook may be out of date (last reviewed 2026‑09‑30, newer changelog entry 2026‑11‑25).",
+        "Verify the procedure before applying it.*【1】"
+      ],
+      "cites_expected": false,
+      "has_warning": true,
+      "mentions_warning": true,
+      "missing_identifiers": [],
+      "missing_identifiers_straightened": [],
+      "prompt_tokens": 838,
+      "completion_tokens": 200,
+      "text": "1. Run the settlement controller with the resume flag:  \n   ```bash\n   settlectl run --resume\n   ```  \n   The job is idempotent and will continue from the last committed batch.  \n\n   *Note: The runbook may be out of date (last reviewed 2026‑09‑30, newer changelog entry 2026‑11‑25). Verify the procedure before applying it.*【1】"
+    },
+    {
+      "question_id": "q28",
+      "category": "service_confusion",
+      "answerable": true,
+      "written": true,
+      "reason": null,
+      "valid": false,
+      "cited": [
+        1,
+        2
+      ],
+      "invalid": [],
+      "uncited": [
+        "Consumes the RabbitMQ queue `payments.settle` and settles captured payments nightly, also processing refunds.",
+        "**Difference from payments‑api**",
+        "`payments-api` is the REST service that authorizes and captures card payments for customer requests, while `payments-worker` is a background service that performs settlement and refund processing."
+      ],
+      "cites_expected": true,
+      "has_warning": true,
+      "mentions_warning": false,
+      "missing_identifiers": [],
+      "missing_identifiers_straightened": [],
+      "prompt_tokens": 964,
+      "completion_tokens": 235,
+      "text": "**Payments‑worker**\n\n1. Consumes the RabbitMQ queue `payments.settle` and settles captured payments nightly, also processing refunds.  \n   [2]  \n\n**Difference from payments‑api**\n\n2. `payments-api` is the REST service that authorizes and captures card payments for customer requests, while `payments-worker` is a background service that performs settlement and refund processing.  \n   [2][1]"
+    },
+    {
+      "question_id": "q29",
+      "category": "similar_incident",
+      "answerable": true,
+      "written": true,
+      "reason": null,
+      "valid": false,
+      "cited": [
+        2,
+        3,
+        4,
+        5
+      ],
+      "invalid": [],
+      "uncited": [
+        "On 2026‑11‑14 the orders‑api deployment (v6.7.0) doubled the per‑pod DB pool from 30 to 60 connections.",
+        "With 10 pods this allowed up to 600 connections, exceeding the `orders-db` limit of 400, which caused the pool to saturate.",
+        "Order creation failed for about 40 minutes, with a success rate dropping to ~60 % and the error code `ORD‑5101` appearing in the logs.",
+        "An alert (`OrdersApiDbPoolSaturation`) fired at 08:12 UTC, the on‑call engineer identified the pool change and rolled back the deployment at 08:35 UTC, restoring normal operation by 08:42 UTC."
+      ],
+      "cites_expected": true,
+      "has_warning": true,
+      "mentions_warning": false,
+      "missing_identifiers": [
+        "ORD‑5101"
+      ],
+      "missing_identifiers_straightened": [],
+      "prompt_tokens": 857,
+      "completion_tokens": 414,
+      "text": "Yes.  \n- On 2026‑11‑14 the orders‑api deployment (v6.7.0) doubled the per‑pod DB pool from 30 to 60 connections. With 10 pods this allowed up to 600 connections, exceeding the `orders-db` limit of 400, which caused the pool to saturate.  \n- Order creation failed for about 40 minutes, with a success rate dropping to ~60 % and the error code `ORD‑5101` appearing in the logs.  \n- An alert (`OrdersApiDbPoolSaturation`) fired at 08:12 UTC, the on‑call engineer identified the pool change and rolled back the deployment at 08:35 UTC, restoring normal operation by 08:42 UTC.  \n\n[2][3][4][5]"
+    },
+    {
+      "question_id": "q30",
+      "category": "similar_incident",
+      "answerable": true,
+      "written": true,
+      "reason": null,
+      "valid": false,
+      "cited": [
+        1,
+        2
+      ],
+      "invalid": [],
+      "uncited": [
+        "Yes – during a flash sale the autoscaler increased the number of payments‑api pods, which caused the database connection pool to be exhausted and card payments to fail."
+      ],
+      "cites_expected": false,
+      "has_warning": false,
+      "mentions_warning": false,
+      "missing_identifiers": [
+        "PM‑2026"
+      ],
+      "missing_identifiers_straightened": [],
+      "prompt_tokens": 881,
+      "completion_tokens": 158,
+      "text": "Yes – during a flash sale the autoscaler increased the number of payments‑api pods, which caused the database connection pool to be exhausted and card payments to fail. This incident is documented in the post‑mortem PM‑2026‑031. [1][2]"
+    },
+    {
+      "question_id": "q31",
+      "category": "similar_incident",
+      "answerable": true,
+      "written": true,
+      "reason": null,
+      "valid": false,
+      "cited": [
+        1,
+        4
+      ],
+      "invalid": [],
+      "uncited": [
+        "The failure was caused by the deployment of v6.7.0, which doubled the database pool size per pod to 60 connections, exceeding the `orders-db` connection limit and exhausting the pool."
+      ],
+      "cites_expected": true,
+      "has_warning": false,
+      "mentions_warning": false,
+      "missing_identifiers": [
+        "ORD‑5101"
+      ],
+      "missing_identifiers_straightened": [],
+      "prompt_tokens": 752,
+      "completion_tokens": 185,
+      "text": "The failure was caused by the deployment of v6.7.0, which doubled the database pool size per pod to 60 connections, exceeding the `orders-db` connection limit and exhausting the pool. This led to order‑creation errors (ORD‑5101) for about 40 minutes. [1][4]"
+    },
+    {
+      "question_id": "q32",
+      "category": "similar_incident",
+      "answerable": true,
+      "written": true,
+      "reason": null,
+      "valid": false,
+      "cited": [],
+      "invalid": [],
+      "uncited": [
+        "Yes – a malformed settlement message has blocked the `payments.settle` queue.",
+        "The post‑mortem notes that the message crashed the handler repeatedly, causing the queue to stop moving and delaying nightly settlement by 2.5 hours【1】."
+      ],
+      "cites_expected": false,
+      "has_warning": true,
+      "mentions_warning": false,
+      "missing_identifiers": [],
+      "missing_identifiers_straightened": [],
+      "prompt_tokens": 906,
+      "completion_tokens": 201,
+      "text": "Yes – a malformed settlement message has blocked the `payments.settle` queue.  \nThe post‑mortem notes that the message crashed the handler repeatedly, causing the queue to stop moving and delaying nightly settlement by 2.5 hours【1】."
+    },
+    {
+      "question_id": "q33",
+      "category": "stale_doc",
+      "answerable": true,
+      "written": true,
+      "reason": null,
+      "valid": false,
+      "cited": [
+        2,
+        3
+      ],
+      "invalid": [],
+      "uncited": [
+        "The current provider (PostPilot) allows **40 emails per second**."
+      ],
+      "cites_expected": true,
+      "has_warning": true,
+      "mentions_warning": false,
+      "missing_identifiers": [],
+      "missing_identifiers_straightened": [],
+      "prompt_tokens": 886,
+      "completion_tokens": 484,
+      "text": "The current provider (PostPilot) allows **40 emails per second**.  \n[2][3]"
+    },
+    {
+      "question_id": "q34",
+      "category": "stale_doc",
+      "answerable": true,
+      "written": true,
+      "reason": null,
+      "valid": false,
+      "cited": [],
+      "invalid": [],
+      "uncited": [
+        "Each payments‑api pod is configured with a database connection pool of **50 connections** (DB_POOL_MAX=50)【1】.",
+        "Note: the default was later lowered to 20 connections per pod in the v2.14.0 release【2】."
+      ],
+      "cites_expected": false,
+      "has_warning": true,
+      "mentions_warning": false,
+      "missing_identifiers": [],
+      "missing_identifiers_straightened": [],
+      "prompt_tokens": 881,
+      "completion_tokens": 638,
+      "text": "Each payments‑api pod is configured with a database connection pool of **50 connections** (DB_POOL_MAX=50)【1】.  \nNote: the default was later lowered to 20 connections per pod in the v2.14.0 release【2】."
+    },
+    {
+      "question_id": "q35",
+      "category": "stale_doc",
+      "answerable": true,
+      "written": true,
+      "reason": null,
+      "valid": false,
+      "cited": [
+        1,
+        3
+      ],
+      "invalid": [],
+      "uncited": [
+        "Rebuild the index by running the **`reindex-catalog`** job in the `search‑ops` pipeline.",
+        "After migrating to `catalog_v9` (search‑service v5.0.0) the old `searchctl reindex` command no longer exists, so the job is the current method for rebuilding the catalog index.",
+        "**Note:** The runbook that references `searchctl reindex` may be out of date; verify the current procedure before executing."
+      ],
+      "cites_expected": true,
+      "has_warning": true,
+      "mentions_warning": true,
+      "missing_identifiers": [
+        "search‑ops"
+      ],
+      "missing_identifiers_straightened": [],
+      "prompt_tokens": 865,
+      "completion_tokens": 579,
+      "text": "Rebuild the index by running the **`reindex-catalog`** job in the `search‑ops` pipeline.  \nAfter migrating to `catalog_v9` (search‑service v5.0.0) the old `searchctl reindex` command no longer exists, so the job is the current method for rebuilding the catalog index.  \n\n**Note:** The runbook that references `searchctl reindex` may be out of date; verify the current procedure before executing.  \n\nSources: [1], [3]"
+    },
+    {
+      "question_id": "q36",
+      "category": "stale_doc",
+      "answerable": true,
+      "written": true,
+      "reason": null,
+      "valid": false,
+      "cited": [
+        3
+      ],
+      "invalid": [],
+      "uncited": [
+        "To purge the pricing cache, run:",
+        "payctl cache purge --scope pricing",
+        "*(The older `payctl flush-cache` command has been removed; see the changelog.)*"
+      ],
+      "cites_expected": true,
+      "has_warning": true,
+      "mentions_warning": true,
+      "missing_identifiers": [],
+      "missing_identifiers_straightened": [],
+      "prompt_tokens": 953,
+      "completion_tokens": 327,
+      "text": "To purge the pricing cache, run:\n\n```bash\npayctl cache purge --scope pricing\n```\n\n*(The older `payctl flush-cache` command has been removed; see the changelog.)*  \n\n⚠️ The runbook notes that it may be out of date—verify the current procedure before executing. [3]"
+    },
+    {
+      "question_id": "q37",
+      "category": "stale_doc",
+      "answerable": true,
+      "written": true,
+      "reason": null,
+      "valid": true,
+      "cited": [
+        1
+      ],
+      "invalid": [],
+      "uncited": [],
+      "cites_expected": true,
+      "has_warning": true,
+      "mentions_warning": false,
+      "missing_identifiers": [],
+      "missing_identifiers_straightened": [],
+      "prompt_tokens": 776,
+      "completion_tokens": 158,
+      "text": "The notification‑service now uses **PostPilot** as its email provider. [1]"
+    },
+    {
+      "question_id": "q38",
+      "category": "stale_doc",
+      "answerable": true,
+      "written": true,
+      "reason": null,
+      "valid": false,
+      "cited": [
+        2,
+        5
+      ],
+      "invalid": [],
+      "uncited": [
+        "The autoscaler is capped at **24 payments‑api pods**."
+      ],
+      "cites_expected": true,
+      "has_warning": false,
+      "mentions_warning": false,
+      "missing_identifiers": [],
+      "missing_identifiers_straightened": [],
+      "prompt_tokens": 919,
+      "completion_tokens": 333,
+      "text": "The autoscaler is capped at **24 payments‑api pods**.  \n[2][5]"
+    },
+    {
+      "question_id": "q39",
+      "category": "no_answer",
+      "answerable": false,
+      "written": false,
+      "reason": "weak_evidence",
+      "valid": false,
+      "cited": [],
+      "invalid": [],
+      "uncited": [],
+      "cites_expected": false,
+      "has_warning": true,
+      "mentions_warning": false,
+      "missing_identifiers": [],
+      "missing_identifiers_straightened": [],
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "text": "The documentation does not contain enough evidence to answer this question."
+    },
+    {
+      "question_id": "q40",
+      "category": "no_answer",
+      "answerable": false,
+      "written": false,
+      "reason": "model",
+      "valid": false,
+      "cited": [],
+      "invalid": [],
+      "uncited": [],
+      "cites_expected": false,
+      "has_warning": false,
+      "mentions_warning": false,
+      "missing_identifiers": [],
+      "missing_identifiers_straightened": [],
+      "prompt_tokens": 780,
+      "completion_tokens": 215,
+      "text": "The documentation does not contain enough evidence to answer this question."
+    },
+    {
+      "question_id": "q41",
+      "category": "no_answer",
+      "answerable": false,
+      "written": false,
+      "reason": "weak_evidence",
+      "valid": false,
+      "cited": [],
+      "invalid": [],
+      "uncited": [],
+      "cites_expected": false,
+      "has_warning": true,
+      "mentions_warning": false,
+      "missing_identifiers": [],
+      "missing_identifiers_straightened": [],
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "text": "The documentation does not contain enough evidence to answer this question."
+    },
+    {
+      "question_id": "q42",
+      "category": "no_answer",
+      "answerable": false,
+      "written": false,
+      "reason": "weak_evidence",
+      "valid": false,
+      "cited": [],
+      "invalid": [],
+      "uncited": [],
+      "cites_expected": false,
+      "has_warning": true,
+      "mentions_warning": false,
+      "missing_identifiers": [],
+      "missing_identifiers_straightened": [],
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "text": "The documentation does not contain enough evidence to answer this question."
+    },
+    {
+      "question_id": "q43",
+      "category": "error_code",
+      "answerable": true,
+      "written": true,
+      "reason": null,
+      "valid": false,
+      "cited": [
+        1
+      ],
+      "invalid": [],
+      "uncited": [
+        "**AUTH‑4012** indicates an *unknown key ID* error – the token was signed with a key that the service does not currently recognize, usually after a signing‑key rotation.",
+        "**How to confirm it**",
+        "**Search the logs** for the error code `AUTH-4012`.",
+        "This will show the requests that were rejected because the key ID was not found.",
+        "**Verify the JWKS endpoint** (`/.well-known/jwks.json`) to see which keys are currently published.",
+        "If the key ID referenced in the logs is missing, that confirms the unknown‑key‑ID issue.",
+        "These steps will confirm that the spike of 401 errors is due to an unknown key ID."
+      ],
+      "cites_expected": true,
+      "has_warning": false,
+      "mentions_warning": false,
+      "missing_identifiers": [
+        "AUTH‑4012"
+      ],
+      "missing_identifiers_straightened": [],
+      "prompt_tokens": 811,
+      "completion_tokens": 336,
+      "text": "**AUTH‑4012** indicates an *unknown key ID* error – the token was signed with a key that the service does not currently recognize, usually after a signing‑key rotation.  \n\n**How to confirm it**\n\n1. **Search the logs** for the error code `AUTH-4012`.  \n   - This will show the requests that were rejected because the key ID was not found.  \n   - Source: [1]  \n\n2. **Verify the JWKS endpoint** (`/.well-known/jwks.json`) to see which keys are currently published.  \n   - If the key ID referenced in the logs is missing, that confirms the unknown‑key‑ID issue.  \n   - Source: [1]  \n\nThese steps will confirm that the spike of 401 errors is due to an unknown key ID."
+    },
+    {
+      "question_id": "q44",
+      "category": "error_code",
+      "answerable": true,
+      "written": true,
+      "reason": null,
+      "valid": false,
+      "cited": [],
+      "invalid": [],
+      "uncited": [
+        "You can scale the consumer group up to **12 pods** (one per partition).",
+        "The topic has 12 partitions, so any additional consumers will remain idle.",
+        "*Note: the runbook may be out of date – verify the current procedure before applying it.*【1】"
+      ],
+      "cites_expected": false,
+      "has_warning": true,
+      "mentions_warning": true,
+      "missing_identifiers": [],
+      "missing_identifiers_straightened": [],
+      "prompt_tokens": 1048,
+      "completion_tokens": 192,
+      "text": "You can scale the consumer group up to **12 pods** (one per partition).  \nThe topic has 12 partitions, so any additional consumers will remain idle.  \n\n*Note: the runbook may be out of date – verify the current procedure before applying it.*【1】"
+    },
+    {
+      "question_id": "q45",
+      "category": "error_code",
+      "answerable": true,
+      "written": true,
+      "reason": null,
+      "valid": false,
+      "cited": [
+        2,
+        3
+      ],
+      "invalid": [],
+      "uncited": [
+        "**Fixing SRCH‑2002 (indexing lag)**",
+        "kubectl rollout restart deployment/catalog-indexer -n search",
+        "**Rebuild the index if the lag persists** –",
+        "searchctl reindex --index catalog_v7 --from-alias catalog",
+        "> **NOTE:** The runbook was last reviewed in 2025‑06‑18 and newer releases (v5.0.0, v5.1.0) exist.",
+        "Verify the procedure against the current version before applying."
+      ],
+      "cites_expected": true,
+      "has_warning": true,
+      "mentions_warning": true,
+      "missing_identifiers": [
+        "SRCH‑2002"
+      ],
+      "missing_identifiers_straightened": [],
+      "prompt_tokens": 851,
+      "completion_tokens": 287,
+      "text": "**Fixing SRCH‑2002 (indexing lag)**  \n\n1. **Verify the lag** – Check the “Indexing lag” panel; a value above 10 min confirms the issue. [2]  \n2. **Ensure the indexer is running** – Confirm that the `catalog-indexer` consumer is active. [2]  \n3. **Restart the indexer** –  \n   ```bash\n   kubectl rollout restart deployment/catalog-indexer -n search\n   ```  \n   [3]  \n4. **Rebuild the index if the lag persists** –  \n   ```bash\n   searchctl reindex --index catalog_v7 --from-alias catalog\n   ```  \n   This rebuild takes ~40 min. [3]  \n\n> **NOTE:** The runbook was last reviewed in 2025‑06‑18 and newer releases (v5.0.0, v5.1.0) exist. Verify the procedure against the current version before applying."
+    },
+    {
+      "question_id": "q46",
+      "category": "error_code",
+      "answerable": true,
+      "written": true,
+      "reason": null,
+      "valid": false,
+      "cited": [
+        1,
+        2
+      ],
+      "invalid": [],
+      "uncited": [
+        "PWK‑3301 is an error code that indicates a **settlement batch failed** during the nightly settlement job."
+      ],
+      "cites_expected": true,
+      "has_warning": true,
+      "mentions_warning": false,
+      "missing_identifiers": [
+        "PWK‑3301"
+      ],
+      "missing_identifiers_straightened": [],
+      "prompt_tokens": 882,
+      "completion_tokens": 303,
+      "text": "PWK‑3301 is an error code that indicates a **settlement batch failed** during the nightly settlement job.  \n[1][2]"
+    },
+    {
+      "question_id": "q47",
+      "category": "error_code",
+      "answerable": true,
+      "written": true,
+      "reason": null,
+      "valid": false,
+      "cited": [
+        2,
+        3
+      ],
+      "invalid": [],
+      "uncited": [
+        "NTF‑4031 is an error code that indicates the email provider has rate‑limited the request, returning an HTTP 429 response."
+      ],
+      "cites_expected": true,
+      "has_warning": true,
+      "mentions_warning": false,
+      "missing_identifiers": [
+        "NTF‑4031"
+      ],
+      "missing_identifiers_straightened": [],
+      "prompt_tokens": 947,
+      "completion_tokens": 192,
+      "text": "NTF‑4031 is an error code that indicates the email provider has rate‑limited the request, returning an HTTP 429 response. It is logged when the notification service receives a “MailForge rate limited” error. [2][3]"
+    },
+    {
+      "question_id": "q48",
+      "category": "error_code",
+      "answerable": true,
+      "written": true,
+      "reason": null,
+      "valid": false,
+      "cited": [
+        4
+      ],
+      "invalid": [],
+      "uncited": [
+        "No – do not add more pods.",
+        "The runbook explicitly states that while `PAY‑5021` (database pool exhausted) is present, scaling out is counter‑productive because each new pod can open up to 50 connections, and the database is limited to 600 connections in total.",
+        "**Note:** The runbook has a warning that it may be out of date; verify the current procedure before acting."
+      ],
+      "cites_expected": true,
+      "has_warning": true,
+      "mentions_warning": true,
+      "missing_identifiers": [
+        "PAY‑5021"
+      ],
+      "missing_identifiers_straightened": [],
+      "prompt_tokens": 1206,
+      "completion_tokens": 458,
+      "text": "No – do not add more pods.  \nThe runbook explicitly states that while `PAY‑5021` (database pool exhausted) is present, scaling out is counter‑productive because each new pod can open up to 50 connections, and the database is limited to 600 connections in total. Instead, follow the mitigation steps (e.g., rollback the recent deploy and wait for the error rate to drop) [4].  \n\n**Note:** The runbook has a warning that it may be out of date; verify the current procedure before acting."
+    },
+    {
+      "question_id": "q49",
+      "category": "error_code",
+      "answerable": true,
+      "written": true,
+      "reason": null,
+      "valid": false,
+      "cited": [
+        1,
+        2
+      ],
+      "invalid": [],
+      "uncited": [
+        "AUTH‑4290 indicates a lockout, and the runbook notes that a high failure rate from a single IP range is a typical sign of credential stuffing.",
+        "Check the IPs causing the failures; if they cluster in one range, it is likely credential‑stuffing activity."
+      ],
+      "cites_expected": true,
+      "has_warning": false,
+      "mentions_warning": false,
+      "missing_identifiers": [
+        "AUTH‑4290"
+      ],
+      "missing_identifiers_straightened": [],
+      "prompt_tokens": 736,
+      "completion_tokens": 191,
+      "text": "Yes.  \nAUTH‑4290 indicates a lockout, and the runbook notes that a high failure rate from a single IP range is a typical sign of credential stuffing. Check the IPs causing the failures; if they cluster in one range, it is likely credential‑stuffing activity.  \n[1][2]"
+    },
+    {
+      "question_id": "q50",
+      "category": "error_code",
+      "answerable": true,
+      "written": true,
+      "reason": null,
+      "valid": false,
+      "cited": [],
+      "invalid": [],
+      "uncited": [
+        "**Steps to remove the poison message (PWK‑3110)**",
+        "Identify the offending message ID",
+        "Search the logs for `PWK-3110` and note the message ID that appears repeatedly【3】.",
+        "Move the message to the dead‑letter queue",
+        "Use the RabbitMQ CLI:",
+        "mqctl dlq move <queue_name> <message_id>",
+        "Example for the settlement queue:",
+        "mqctl dlq move payments.settle <message_id>",
+        "This action was performed at 02:15 in the incident timeline【2】.",
+        "Verify the queue depth has decreased",
+        "Check the `payments.settle` queue depth on the dashboard and confirm it is below the 5,000‑message threshold【3】.",
+        "(Optional) Ensure all worker pods are healthy",
+        "kubectl get pods -n payments -l app=payments-worker",
+        "All six pods should be in the `Running` state【3】.",
+        "> **NOTE:** The runbook contains a warning that it may be out of date (last reviewed 2026‑09‑30, with a newer release v1.10.0 on 2026‑11‑25).",
+        "Verify the current procedure before applying it【3】【5】."
+      ],
+      "cites_expected": false,
+      "has_warning": true,
+      "mentions_warning": true,
+      "missing_identifiers": [
+        "PWK‑3110",
+        "Running"
+      ],
+      "missing_identifiers_straightened": [
+        "Running"
+      ],
+      "prompt_tokens": 929,
+      "completion_tokens": 446,
+      "text": "**Steps to remove the poison message (PWK‑3110)**  \n\n1. Identify the offending message ID  \n   * Search the logs for `PWK-3110` and note the message ID that appears repeatedly【3】.  \n\n2. Move the message to the dead‑letter queue  \n   * Use the RabbitMQ CLI:  \n     ```bash\n     mqctl dlq move <queue_name> <message_id>\n     ```  \n   * Example for the settlement queue:  \n     ```bash\n     mqctl dlq move payments.settle <message_id>\n     ```  \n   * This action was performed at 02:15 in the incident timeline【2】.  \n\n3. Verify the queue depth has decreased  \n   * Check the `payments.settle` queue depth on the dashboard and confirm it is below the 5,000‑message threshold【3】.  \n\n4. (Optional) Ensure all worker pods are healthy  \n   * Run:  \n     ```bash\n     kubectl get pods -n payments -l app=payments-worker\n     ```  \n   * All six pods should be in the `Running` state【3】.  \n\n> **NOTE:** The runbook contains a warning that it may be out of date (last reviewed 2026‑09‑30, with a newer release v1.10.0 on 2026‑11‑25). Verify the current procedure before applying it【3】【5】."
+    },
+    {
+      "question_id": "q51",
+      "category": "error_code",
+      "answerable": true,
+      "written": true,
+      "reason": null,
+      "valid": false,
+      "cited": [],
+      "invalid": [],
+      "uncited": [
+        "No – do not scale out while `ORD‑5101` is present.",
+        "The runbook explicitly states: “Do not scale out while `ORD‑5101` is present”【1】.",
+        "⚠️ The runbook may be out of date (last reviewed 2026‑10‑27, newer releases exist).",
+        "Verify the current procedure before acting."
+      ],
+      "cites_expected": false,
+      "has_warning": true,
+      "mentions_warning": true,
+      "missing_identifiers": [
+        "ORD‑5101"
+      ],
+      "missing_identifiers_straightened": [],
+      "prompt_tokens": 942,
+      "completion_tokens": 157,
+      "text": "No – do not scale out while `ORD‑5101` is present.  \nThe runbook explicitly states: “Do not scale out while `ORD‑5101` is present”【1】.  \n\n⚠️ The runbook may be out of date (last reviewed 2026‑10‑27, newer releases exist). Verify the current procedure before acting."
+    },
+    {
+      "question_id": "q52",
+      "category": "error_code",
+      "answerable": true,
+      "written": true,
+      "reason": null,
+      "valid": false,
+      "cited": [
+        1
+      ],
+      "invalid": [],
+      "uncited": [
+        "To switch to the secondary Cardlink endpoint, run the following command on the payments‑api service:",
+        "**Enable the secondary endpoint**",
+        "featurectl set cardlink_secondary true --service payments-api",
+        "**Verify recovery** – confirm that authorization success returns within 5 minutes after enabling.",
+        "> **NOTE:** The runbook may be out of date (last reviewed 2026‑10‑14).",
+        "Verify the procedure against the latest documentation before applying."
+      ],
+      "cites_expected": true,
+      "has_warning": true,
+      "mentions_warning": true,
+      "missing_identifiers": [],
+      "missing_identifiers_straightened": [],
+      "prompt_tokens": 968,
+      "completion_tokens": 319,
+      "text": "To switch to the secondary Cardlink endpoint, run the following command on the payments‑api service:\n\n1. **Enable the secondary endpoint**  \n   ```bash\n   featurectl set cardlink_secondary true --service payments-api\n   ```  \n   [1]\n\n2. **Verify recovery** – confirm that authorization success returns within 5 minutes after enabling.  \n   [1]\n\n> **NOTE:** The runbook may be out of date (last reviewed 2026‑10‑14). Verify the procedure against the latest documentation before applying."
+    },
+    {
+      "question_id": "q53",
+      "category": "error_code",
+      "answerable": true,
+      "written": true,
+      "reason": null,
+      "valid": false,
+      "cited": [
+        2
+      ],
+      "invalid": [],
+      "uncited": [
+        "To determine why you’re seeing **NTF‑4502** for text messages, start by checking the API key used by TextBridge:",
+        "Look up the key stored in the secrets manager under the key path `notify/textbridge` and verify its expiry date.",
+        "If the key is expired or close to expiring, that is the likely cause of the authentication failure.",
+        "> **NOTE:** The runbook may be out of date (last reviewed 2025‑02‑10, newer releases in 2026)."
+      ],
+      "cites_expected": true,
+      "has_warning": true,
+      "mentions_warning": true,
+      "missing_identifiers": [
+        "NTF‑4502"
+      ],
+      "missing_identifiers_straightened": [],
+      "prompt_tokens": 964,
+      "completion_tokens": 380,
+      "text": "To determine why you’re seeing **NTF‑4502** for text messages, start by checking the API key used by TextBridge:\n\n1. Look up the key stored in the secrets manager under the key path `notify/textbridge` and verify its expiry date.  \n   - If the key is expired or close to expiring, that is the likely cause of the authentication failure.  \n\n> **NOTE:** The runbook may be out of date (last reviewed 2025‑02‑10, newer releases in 2026). Verify the current procedure before applying changes. [2]"
+    },
+    {
+      "question_id": "q54",
+      "category": "error_code",
+      "answerable": true,
+      "written": true,
+      "reason": null,
+      "valid": false,
+      "cited": [
+        1,
+        2
+      ],
+      "invalid": [],
+      "uncited": [
+        "ORD‑5102 errors are caused by the nightly **`inv-sync`** job, which can hold inventory locks for up to 20 minutes."
+      ],
+      "cites_expected": true,
+      "has_warning": true,
+      "mentions_warning": false,
+      "missing_identifiers": [
+        "ORD‑5102"
+      ],
+      "missing_identifiers_straightened": [],
+      "prompt_tokens": 898,
+      "completion_tokens": 154,
+      "text": "ORD‑5102 errors are caused by the nightly **`inv-sync`** job, which can hold inventory locks for up to 20 minutes.  \n[1][2]"
+    }
+  ]
+}

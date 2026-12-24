@@ -1,4 +1,4 @@
-from copilot.services.citations import verify_answer
+from copilot.services.citations import normalise_output, verify_answer
 
 
 def test_exact_marker_is_a_valid_abstention() -> None:
@@ -59,3 +59,29 @@ def test_marker_mixed_with_text_is_invalid() -> None:
 def test_empty_answer_and_answer_without_sources_are_invalid() -> None:
     assert not verify_answer("", 2).is_valid
     assert verify_answer("Restart the pod now [1].", 0).invalid == (1,)
+
+
+def test_wide_brackets_and_odd_hyphens_are_rewritten():
+    text = normalise_output("See PAY\u20115021 \u30101\u3011\u30102\u2020L3\u3011.")
+    assert text == "See PAY-5021 [1][2]."
+
+
+def test_titles_and_lead_ins_are_not_claims():
+    answer = "**How to fix the queue**\nDo these steps in this order:\n1. Move the message [1]."
+    assert verify_answer(answer, 1).is_valid
+
+
+def test_a_citation_on_its_own_line_covers_the_line_before():
+    assert verify_answer("The limit is 40 per second.\n[1]", 1).is_valid
+
+
+def test_a_code_block_needs_a_citation_next_to_it():
+    block = "```bash\nmqctl dlq move\n```"
+    assert verify_answer(f"Run this command [1]:\n{block}", 1).is_valid
+    uncited = f"Restart it first [1].\nThen wait a while [1].\nRun:\n{block}"
+    assert not verify_answer(uncited, 1).is_valid
+
+
+def test_a_bold_sentence_is_still_a_claim():
+    answer = "Check the queue [1].\n**Never purge the settlement queue.**"
+    assert not verify_answer(answer, 1).is_valid

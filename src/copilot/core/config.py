@@ -1,6 +1,7 @@
 from functools import lru_cache
 from typing import Literal
 
+from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -20,8 +21,15 @@ class Settings(BaseSettings):
     reranker_provider: Literal["fastembed", "fake"] = "fastembed"
     reranker_model: str = "Xenova/ms-marco-MiniLM-L-6-v2"
     # Who writes answers. "mock" is scripted. "extractive" copies sentences from the sources.
-    # Neither is a language model.
-    llm_provider: Literal["mock", "extractive"] = "mock"
+    # Neither is a language model. "openai_compatible" calls a real model over HTTP (Groq,
+    # Mistral, ...): it needs LLM_MODEL and LLM_API_KEY. The key lives in .env only.
+    llm_provider: Literal["mock", "extractive", "openai_compatible"] = "mock"
+    llm_base_url: str = "https://api.groq.com/openai/v1"
+    llm_model: str = ""
+    llm_api_key: SecretStr | None = None
+    llm_timeout_seconds: float = 60.0
+    # A reasoning model spends part of this on its thinking before it writes the answer.
+    llm_max_tokens: int = 2000
     # Prices in US dollars per million tokens. They stay 0 for the scripted mock.
     llm_input_price_per_million: float = 0.0
     llm_output_price_per_million: float = 0.0
