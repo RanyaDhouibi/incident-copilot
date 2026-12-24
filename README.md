@@ -7,9 +7,9 @@ than the changes released after it.
 
 > **Read this first**
 >
-> - **A real language model is optional.** The demo and the CI use no model and no key: an
->   *extractive* writer copies the first sentence of the top sources. A model reached over an API
->   can be plugged in. It was measured on a small set only (see below).
+> - **Answers are written by a language model** reached over an API (`openai/gpt-oss-20b` on
+>   Groq by default). You need your own key, which is free to create. No key is stored here.
+>   The model was measured on a small set only (see below).
 > - **The corpus is synthetic** (an invented company, "Lumen Commerce"). It is cleaner and more
 >   consistent than real documentation, so the scores below are probably higher than they would be
 >   on real runbooks.
@@ -21,7 +21,7 @@ than the changes released after it.
 - **Search by meaning** (PostgreSQL 16 + pgvector, HNSW index, cosine similarity), with a boost for
   the chunks that contain an exact error code written in the question (`PAY-5034`).
 - **Abstention.** A cross-encoder reranker scores the 20 best candidates. If the best score is
-  below -1, the assistant refuses before any answer writer is called.
+  below -1, the assistant refuses before the model is called.
 - **Citations.** Cited numbers must exist, and every statement of four words or more must carry
   one (titles and lines that only announce what follows are not statements). A failed check is reported (`verified: false`), the answer is not hidden.
 - **Freshness warnings.** A runbook chunk is flagged when the changelog has newer entries for the
@@ -34,6 +34,10 @@ than the changes released after it.
 
 Requires Docker with Compose. The first build downloads about 150 MB of models (a few minutes,
 longer on a slow connection). Later builds reuse them: a code change rebuilds in seconds.
+
+First, the key: create a free one at <https://console.groq.com>, then `cp -n .env.example .env` and
+paste it after `LLM_API_KEY=`. Git ignores `.env`. The question and the retrieved passages are
+sent to Groq. Free tiers have daily limits.
 
 ~~~bash
 docker compose up -d --build
@@ -55,25 +59,19 @@ development database both use port 5432: stop one before starting the other.
 
 Use the key from the quick start.
 
-1. **A covered question** (`payments service returns 502 errors`). The answer has one line per
-   source, each with its number, and a caution line, because the payments-api runbook was last
-   reviewed on 2026-10-14 and two newer changelog entries exist. Expected `text`:
-
-   ~~~text
-   - Alert PaymentsApiCardlinkLatency (SEV2) on payments-api. [1]
-   - Alert PaymentsApiDbPoolSaturation (SEV2) on payments-api. [2]
-   - Compare the start of the errors with the deploy time: `kubectl rollout history deployment/payments-api -n payments`. [3]
-   Check the procedure before applying it: it may be out of date [3].
-   ~~~
-
-   `verified` is `true`, `model` is `extractive`. Say plainly that a real model would write a
-   real answer; what is shown is the plumbing around it.
+1. **A covered question** (`payments service returns 502 errors`). The model writes the answer
+   from the retrieved passages, with their numbers. The wording changes from one run to another.
+   Look at `text`, at `sources` (and their `warning` when a runbook may be outdated) and at
+   `verified`, which is `false` when a statement has no valid citation.
 
 2. **A question outside the corpus** (`what is the best pasta recipe for dinner`): `abstained` is
-   `true`, `reason` is `weak_evidence`, the best reranker score is about -11, and no writer was
+   `true`, `reason` is `weak_evidence`, the best reranker score is about -11, and the model was not
    called.
 
 3. **No key:** the same request without `X-API-Key` is refused with 401.
+
+Without a Groq key, search, similar incidents and abstention still work; a question that needs
+the model answers 502 and says which setting is missing.
 
 ## How it works
 
@@ -86,7 +84,7 @@ flowchart LR
   search --> rerank["Reranker scores 20 candidates"]
   rerank --> gate{"Best score above -1?"}
   gate -- no --> abstain["Abstain"]
-  gate -- yes --> writer["Answer writer on the first 5 sources"]
+  gate -- yes --> writer["Language model on the first 5 sources"]
   writer --> check["Citation check"]
   check --> out["Answer, sources, freshness warnings"]
 ~~~
@@ -95,7 +93,7 @@ flowchart LR
 |---|---|
 | Embeddings | `BAAI/bge-small-en-v1.5`, local (FastEmbed) |
 | Reranker | `Xenova/ms-marco-MiniLM-L-6-v2`, local, used for scores and for the abstention gate |
-| Answer writer | `extractive` (copies sentences, demo default), `mock` (tests) or `openai_compatible` (real model over an API) |
+| Language model | `openai/gpt-oss-20b` on Groq by default; any OpenAI-compatible service. A scripted `mock` is used by the tests |
 | Index | HNSW, cosine, `hnsw.iterative_scan = strict_order` |
 | Corpus | 7 services, 6 runbooks, 6 postmortems, 17 alerts, a changelog: 119 chunks |
 
@@ -169,8 +167,19 @@ Read with care: 7 answers only, one run each, and the questions were written by 
 that had seen answers on the development set. A valid citation does not prove that the source
 supports the sentence. The search gate refused 3 of the 12 answerable questions.
 
-**Tests:** 511 pass, 3 are skipped. The CI runs lint and tests, builds the image, and starts the
-whole demo (`scripts/smoke_test.sh`): it asks two questions and checks the answers.
+**Choosing the model** (same 15 questions, rule written before the run):
+
+| Model | Valid answers, of 12 answerable | Written answers citing an expected section |
+|---|---|---|
+| `openai/gpt-oss-20b` | 6 | 7 of 7 |
+| `qwen/qwen3.8-27b` | 7 | 7 of 8 |
+
+The rule asked qwen for at least 8 valid answers and no loss on expected sections, so the default
+did not change. A gap of one answer is noise.
+
+**Tests:** 501 pass, 3 are skipped. The CI runs lint and tests, builds the image, and starts the
+whole demo (`scripts/smoke_test.sh`): it asks two questions and checks the answers. A small fake model server replaces Groq there, so
+no key is needed: it tests the wiring, not the model.
 
 ## Security
 
@@ -183,7 +192,8 @@ output is checked for foreign links. Full description and what is **not** protec
 ## What is not measured
 
 - With a real model: faithfulness to the sources, whether it obeys a poisoned passage, the new
-  version on a larger set, and any other model or provider.
+  version on a larger set, and other providers, and larger
+  models.
 - In the first run, one answer gave an outdated value (50 database connections) before the current
   one (20). The prompt now asks for the most recent value first; this case was not re-measured.
 - Whether a cited source really supports the sentence: only the existence of the citation is
@@ -198,7 +208,7 @@ output is checked for foreign links. Full description and what is **not** protec
 ~~~bash
 uv sync
 source .venv/bin/activate
-cp .env.example .env
+cp -n .env.example .env
 docker compose up -d db
 alembic upgrade head
 python -m copilot.cli ingest --corpus data/corpus
@@ -210,13 +220,12 @@ pytest
 
 Useful commands: `search`, `answer`, `eval` (search quality), `injection-eval`, `index-recall`,
 `create-key`, `list-keys`, `revoke-key`, `purge-logs`. Settings are environment variables, see
-[`.env.example`](.env.example): `LLM_PROVIDER` (`mock`, `extractive` or `openai_compatible`), `EMBEDDING_PROVIDER` and
+[`.env.example`](.env.example): `LLM_PROVIDER` (`openai_compatible`, or `mock` for tests), `EMBEDDING_PROVIDER` and
 `RERANKER_PROVIDER` (`fastembed` or `fake`), `PRELOAD_MODELS`, `ENVIRONMENT` (`dev`, `test`,
 `prod`).
 
-To use a real model locally, set `LLM_PROVIDER=openai_compatible`, `LLM_MODEL` and
-`LLM_API_KEY` in `.env` (never commit it). The question and the retrieved passages are then sent
-to that provider. If the service fails, the API answers 502.
+The model is set by `LLM_BASE_URL`, `LLM_MODEL` and `LLM_API_KEY` in `.env` (never commit it).
+The tests never call it. If the service fails, the API answers 502.
 
 ## Repository
 

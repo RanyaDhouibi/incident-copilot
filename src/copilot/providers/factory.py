@@ -6,8 +6,7 @@ from copilot.providers.embeddings import (
     FakeEmbeddingProvider,
     FastEmbedProvider,
 )
-from copilot.providers.extractive import ExtractiveLLM
-from copilot.providers.llm import LLMProvider, MockLLM
+from copilot.providers.llm import LLMProvider, MissingKeyLLM, MockLLM
 from copilot.providers.openai_compatible import OpenAICompatibleLLM
 from copilot.providers.rerankers import FakeReranker, FastEmbedReranker, Reranker
 
@@ -36,17 +35,16 @@ def get_llm() -> LLMProvider:
     settings = get_settings()
     if settings.llm_provider == "mock":
         return MockLLM()
-    if settings.llm_provider == "extractive":
-        return ExtractiveLLM()
     if settings.llm_provider == "openai_compatible":
-        if settings.llm_api_key is None:
-            raise ValueError("LLM_API_KEY is required when LLM_PROVIDER=openai_compatible")
         if not settings.llm_model:
             raise ValueError("LLM_MODEL is required when LLM_PROVIDER=openai_compatible")
+        key = settings.llm_api_key.get_secret_value() if settings.llm_api_key else ""
+        if not key:
+            return MissingKeyLLM()
         return OpenAICompatibleLLM(
             settings.llm_base_url,
             settings.llm_model,
-            settings.llm_api_key.get_secret_value(),
+            key,
             timeout=settings.llm_timeout_seconds,
             max_tokens=settings.llm_max_tokens,
         )

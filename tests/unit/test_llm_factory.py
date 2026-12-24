@@ -2,7 +2,7 @@ from copilot.providers.factory import get_llm
 from copilot.providers.llm import LLMProvider, MockLLM
 
 
-def test_default_llm_is_the_mock() -> None:
+def test_the_tests_use_the_mock() -> None:
     assert isinstance(get_llm(), MockLLM)
 
 

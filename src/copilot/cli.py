@@ -117,8 +117,6 @@ def print_answer(answer: Answer, threshold: float, llm_name: str) -> None:
     print(answer.text)
     if llm_name == "mock":
         print("\n(Mock model: this text is scripted, it is not a real answer.)")
-    elif llm_name == "extractive":
-        print("\n(Extractive answer: sentences copied from the sources, nothing is generated.)")
     elif llm_name == "openai_compatible":
         print("\n(Answer written by a language model reached over an API.)")
     check = answer.check

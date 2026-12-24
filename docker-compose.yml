@@ -50,7 +50,7 @@ services:
     environment:
       <<: *database
       PRELOAD_MODELS: "true"
-      LLM_PROVIDER: extractive
+      LLM_PROVIDER: openai_compatible
     depends_on:
       db:
         condition: service_healthy

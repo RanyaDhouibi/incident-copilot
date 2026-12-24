@@ -1,7 +1,14 @@
 # Security of the Incident Response Copilot
 
 This page says what is protected, how, and what is not. The corpus is synthetic (a fictional
-company), so no real data is involved, and only the scripted `MockLLM` exists.
+company), so no real data is involved.
+
+## What leaves the machine
+
+Answers are written by a model reached over an API (Groq by default). The question and the
+retrieved passages are sent to that provider. With real documentation, check that this is
+allowed. The key is read from `.env` or the environment, is not logged, and is not part of
+error messages.
 
 ## Access control
 
@@ -67,7 +74,7 @@ predicted, and 0 of 15 files of the real corpus flagged.
   must provide TLS.
 - **`/docs` and `/openapi.json` are public**, so anyone who can reach the server can read the
   list of routes. Consider disabling them in production.
-- **The purge is not scheduled.** Nobody runs `purge-logs` automatically yet.
+- **The purge is only scheduled by Docker Compose** (the `purge` service, once a day).
 - **Keys have no expiry.** They stay valid until revoked, and a key identifies a tool or a team,
   not a person.
 - **The scan does not read the question**, only the passages.
@@ -77,5 +84,5 @@ predicted, and 0 of 15 files of the real corpus flagged.
   them apart.
 - **The scan can flag legitimate text**, for example a runbook sentence such as "do not ignore the
   rules above". The real corpus had no such case, but it is small.
-- **Real-model susceptibility is not measured.** With only `MockLLM`, the tests show that the
-  defence code works, not that a real model would resist an injected passage.
+- **Real-model susceptibility is not measured.** The tests use a scripted model: they show that
+  the defence code works, not that a real model would resist an injected passage.

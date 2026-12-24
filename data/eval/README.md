@@ -670,3 +670,28 @@ On `questions_e12.yaml`, both sets of answers scored by the new checker: M2 0 of
 to an unanswerable question (0 of 3). Since the old answers still score 0 with the new checker, the
 gain does not come from the checker alone. The sample is very small.
 
+
+## E12 - choosing the default model (written before the qwen run)
+
+`qwen/qwen3.8-27b` against `openai/gpt-oss-20b` (`results/e12-new-variant.json`), same 15
+questions, prompt, checker and settings. `gpt-oss-20b` gave a valid answer to 6 of the 12
+answerable questions.
+
+Rule: switch to qwen only if it gives a valid answer to at least 8 of the 12, writes no answer to
+the 3 unanswerable ones, and cites an expected section in no smaller a share of its written
+answers (gpt-oss: 7 of 7). Otherwise keep gpt-oss.
+
+Limits: the prompt was adjusted after looking at gpt-oss answers, which may favour it; one run
+each; 12 answerable questions.
+
+### Result: gpt-oss-20b stays the default
+
+`qwen3.8-27b` (`results/e12-new-qwen.json`): 8 of 12 written, 7 valid, expected section cited in
+7 of 8, 0 of 3 unanswerable answered. Tokens: 10,508 against 13,093. Two conditions of the rule
+failed (8 valid answers needed; share of expected sections lower).
+
+### The extractive writer was removed
+
+The application now uses language models only. The earlier sections that mention the extractive
+writer or the lack of a model describe the state at their date. The smoke test uses a fake model
+server.
