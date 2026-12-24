@@ -2,6 +2,7 @@
 
 The vectors of each model are computed and ranked in memory, so the database is not modified.
 The search itself is the `codes` mode of the application, unchanged.
+Run before the change it led to: to reproduce, check out the commit that added this script.
 """
 
 from pathlib import Path

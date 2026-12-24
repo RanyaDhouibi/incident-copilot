@@ -113,7 +113,22 @@ flowchart LR
 Every adoption was decided by a rule written **before** the measurement, and rejected ideas are
 kept in the record. Details, rules and limits: [`data/eval/README.md`](data/eval/README.md).
 
-**Search** (54 questions, 50 with an answer, k=5):
+**Search today** (`codes` mode, `snowflake-arctic-embed-m`, k=5), next to the previous embedding
+model, `bge-small-en-v1.5`:
+
+| Questions with an answer | n | Recall | MRR | Hit |
+|---|---|---|---|---|
+| development | 50 | 0.88 → 0.87 | 0.65 → 0.70 | 0.94 → 0.90 |
+| new set E6 | 13 | 0.65 → 0.92 | 0.60 → 0.75 | 0.77 → 0.92 |
+| new set E14 | 24 | 0.79 → 0.79 | 0.60 → 0.62 | 0.88 → 0.88 |
+| new set E15 | 24 | 0.67 → 0.75 | 0.44 → 0.60 | 0.67 → 0.79 |
+| new set E16, which decided | 36 | 0.79 → 0.86 | 0.66 → 0.70 | 0.81 → 0.89 |
+
+The new model was adopted on E16 alone: the other sets had already been seen. The gain is modest
+evidence (95% interval of its recall on E16: [0.75, 0.96]), and it does not improve the
+development questions. The sets differ a lot in difficulty, so read a single number with care.
+
+**Choosing the search mode** (previous embedding model; 54 questions, 50 with an answer, k=5):
 
 | Mode | Recall | Precision | MRR | Hit | Decision |
 |---|---|---|---|---|---|
@@ -130,11 +145,13 @@ numbers to watch.
 Keyword search (recall 0.65), hybrid fusion (0.78 against 0.84 for vector), a cap of chunks per
 document and a service boost were measured and rejected; their code was removed and is kept in the
 git tag `search-modes-experiments`. On a sealed set of 13 questions, `codes` scored recall 0.65
-and the reranker alone 0.88. That set has been seen, so **"reranker by default?" is still open**:
-it needs a new sealed set.
+and the reranker alone 0.88. A new set of 24 questions then settled "reranker by default?": no
+(recall 0.79 with and without it). Completing a runbook's Diagnosis with its Mitigation was also
+tried and rejected (recall 0.67 to 0.71, below the 0.05 the rule asked for).
 
 **Abstention** (reranker score gate at -1): 4 of 6 unanswerable questions are refused, 3 of 63
-answerable ones are refused too (about 5%). A cosine threshold cannot do this job: the best score
+answerable ones are refused too (about 5%), the same questions with both embedding models. A cosine
+threshold cannot do this job: with the previous model, the best score
 of unanswerable questions (0.75) equals the median of answerable ones. A question such as "the
 recommendation model was not retrained" matches an alert but has no procedure, and no score can
 catch it.
@@ -147,10 +164,11 @@ the 15 corpus files (predictions: 14 of 14 right). The patterns were written kno
 so this is not an independent test. Two more layers (isolated sources in the prompt, check of
 foreign links in the output) do not depend on the scan.
 
-**Vector index:** the HNSW search returns the same top 20 as an exact read for all 54 questions
+**Vector index** (previous embedding model): the HNSW search returns the same top 20 as an exact read for all 54 questions
 (overlap 1.0000), measured once on the development database.
 
-**Real language model** (`openai/gpt-oss-20b` via Groq, temperature 0, 2026-12-23 and 24).
+**Real language model** (`openai/gpt-oss-20b` via Groq, temperature 0, 2026-12-23 and 24, with the
+previous embedding model).
 On the 54 development questions, the first version passed the citation check on **1 of 47**
 answers: the model wrote `【1】` for `[1]`, titles counted as claims, and some steps had no citation.
 The output is now normalised, the checker ignores titles and lead-ins, and the prompt asks for a

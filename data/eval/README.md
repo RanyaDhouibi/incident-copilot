@@ -833,3 +833,9 @@ at least 4 of the 6 unanswerable questions refused and at most 3 of the 63 answe
 
 Earlier answer measurements (citations, faithfulness, model choice) were made with the previous
 embedding model.
+
+Gate measured with `arctic-embed-m`: 4 of 6 unanswerable questions refused (q39, q41, q42, q68)
+and 3 of 63 answerable ones (q09, q23, q26), the same questions as before. The criterion passes.
+
+Search with the application after the change (recall / MRR / hit): development 0.87 / 0.70 /
+0.90, E6 0.92 / 0.75 / 0.92, E14 0.79 / 0.62 / 0.88, E15 0.75 / 0.60 / 0.79, E16 0.86 / 0.70 / 0.89.
